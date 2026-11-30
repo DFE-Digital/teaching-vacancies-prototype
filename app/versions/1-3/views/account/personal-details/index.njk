@@ -51,6 +51,9 @@
   {% if phoneUpdated %}
     {{ govukNotificationBanner({ type: "success", text: "Your phone number has been updated" }) }}
   {% endif %}
+  {% if previousNamesUpdated %}
+    {{ govukNotificationBanner({ type: "success", text: "Your previous last name details have been updated" }) }}
+  {% endif %}
 
   {% include "includes/account-page-header.njk" %}
 
@@ -73,6 +76,17 @@
                     href: "/account/personal-details/name",
                     text: "Edit",
                     visuallyHiddenText: "name"
+                  }]
+                }
+              },
+              {
+                key: { text: "Previous last name or names" },
+                value: { text: previousNamesDisplay },
+                actions: {
+                  items: [{
+                    href: "/account/personal-details/previous-names",
+                    text: "Edit",
+                    visuallyHiddenText: "previous last name or names"
                   }]
                 }
               },

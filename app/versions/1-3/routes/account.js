@@ -41,13 +41,18 @@ const {
   formatDateOfBirthForDisplay,
   formatNiForDisplay,
   formatTownForDisplay,
-  formatPostcodeForDisplay
+  formatPostcodeForDisplay,
+  validatePreviousLastName,
+  previousLastNameErrorSummaryList,
+  normalisePreviousLastNameFields,
+  formatPreviousNamesForDisplay
 } = require('../lib/personal-details')
 
 function safeReturnTo (value) {
   if (!value || typeof value !== 'string') return null
   const path = value.split('?')[0]
   if (path === '/account/personal-details') return path
+  if (path === '/account/personal-details/previous-names') return path
   if (/^\/jobs\/[^/]+\/apply\/personal-details$/.test(path)) return path
   return null
 }
@@ -648,6 +653,7 @@ module.exports = router => {
     const niUpdated = req.session.data.personalDetailsNiUpdated === true
     const townOrPostcodeUpdated = req.session.data.personalDetailsTownOrPostcodeUpdated === true
     const phoneUpdated = req.session.data.personalDetailsPhoneUpdated === true
+    const previousNamesUpdated = req.session.data.personalDetailsPreviousNamesUpdated === true
     const captureComplete = req.session.data.personalDetailsCaptureComplete === true
     delete req.session.data.personalDetailsNameUpdated
     delete req.session.data.personalDetailsTrnUpdated
@@ -655,6 +661,7 @@ module.exports = router => {
     delete req.session.data.personalDetailsNiUpdated
     delete req.session.data.personalDetailsTownOrPostcodeUpdated
     delete req.session.data.personalDetailsPhoneUpdated
+    delete req.session.data.personalDetailsPreviousNamesUpdated
     delete req.session.data.personalDetailsCaptureComplete
     const profile = req.session.user && req.session.user.profile
     if (profile) {
@@ -676,13 +683,55 @@ module.exports = router => {
       niUpdated,
       townOrPostcodeUpdated,
       phoneUpdated,
+      previousNamesUpdated,
       captureComplete,
+      previousNamesDisplay: formatPreviousNamesForDisplay(profile),
       trnDisplay: formatTrnForDisplay(profile),
       dateOfBirthDisplay: formatDateOfBirthForDisplay(profile),
       niDisplay: formatNiForDisplay(profile),
       townDisplay: formatTownForDisplay(profile),
       postcodeDisplay: formatPostcodeForDisplay(profile)
     })
+  })
+
+  router.get('/account/personal-details/previous-names', (req, res) => {
+    ensureSignedInJobseeker(req, users)
+    const profile = req.session.user.profile || {}
+    const returnTo = safeReturnTo(req.query.returnTo)
+    res.render('account/personal-details/previous-names', {
+      user: req.session.user,
+      usedPreviousLastName: profile.usedPreviousLastName || '',
+      previousNames: profile.previousNames || '',
+      returnTo,
+      errors: {}
+    })
+  })
+
+  router.post('/account/personal-details/previous-names', (req, res) => {
+    if (!req.session.user) {
+      return res.redirect('/account/sign-in')
+    }
+    const returnTo = safeReturnTo(req.body.returnTo)
+    const fields = normalisePreviousLastNameFields(
+      req.body.usedPreviousLastName,
+      req.body.previousNames
+    )
+    const errors = validatePreviousLastName(fields.usedPreviousLastName, fields.previousNames)
+    if (Object.keys(errors).length) {
+      return res.render('account/personal-details/previous-names', {
+        user: req.session.user,
+        usedPreviousLastName: fields.usedPreviousLastName,
+        previousNames: fields.previousNames,
+        returnTo,
+        errors,
+        errorList: previousLastNameErrorSummaryList(errors)
+      })
+    }
+    if (!req.session.user.profile) req.session.user.profile = {}
+    req.session.user.profile.usedPreviousLastName = fields.usedPreviousLastName
+    req.session.user.profile.previousNames = fields.previousNames
+    req.session.data.personalDetailsPreviousNamesUpdated = true
+    return redirectAfterPersonalDetailsSave(req, res)
   })
 
   router.get('/account/personal-details/name', (req, res) => {

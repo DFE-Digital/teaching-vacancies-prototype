@@ -59,6 +59,59 @@ function validateName (firstName, lastName) {
   return errors
 }
 
+const PREVIOUS_LAST_NAME_HINT =
+  'For example, a maiden name or name at birth, if it is different from the name you use now.'
+
+function validatePreviousLastName (usedPreviousLastName, previousNames) {
+  const errors = {}
+  const choice = (usedPreviousLastName || '').trim()
+  if (!choice || (choice !== 'Yes' && choice !== 'No')) {
+    errors.usedPreviousLastName = 'Select whether you have used a different last name before'
+  }
+  if (choice === 'Yes' && !(previousNames || '').trim()) {
+    errors.previousNames = 'Enter your previous last name or names'
+  }
+  return errors
+}
+
+function previousLastNameErrorSummaryList (errors) {
+  const list = []
+  if (errors.usedPreviousLastName) {
+    list.push({ text: errors.usedPreviousLastName, href: '#usedPreviousLastName' })
+  }
+  if (errors.previousNames) {
+    list.push({ text: errors.previousNames, href: '#previousNames' })
+  }
+  return list
+}
+
+function normalisePreviousLastNameFields (usedPreviousLastName, previousNames) {
+  const choice = (usedPreviousLastName || '').trim()
+  if (choice === 'No') {
+    return { usedPreviousLastName: 'No', previousNames: '' }
+  }
+  if (choice === 'Yes') {
+    return {
+      usedPreviousLastName: 'Yes',
+      previousNames: (previousNames || '').trim()
+    }
+  }
+  return {
+    usedPreviousLastName: '',
+    previousNames: (previousNames || '').trim()
+  }
+}
+
+function formatPreviousNamesForDisplay (source) {
+  if (!source) return 'Not provided'
+  const choice = (source.usedPreviousLastName || '').trim()
+  if (choice === 'No') return 'No previous names'
+  const names = (source.previousNames || '').trim()
+  if (names) return names
+  if (choice === 'Yes') return 'Not provided'
+  return 'Not provided'
+}
+
 function nameErrorSummaryList (errors) {
   const list = []
   if (errors.firstName) {
@@ -505,6 +558,11 @@ module.exports = {
   formatTrnForDisplay,
   validateTrn,
   validateName,
+  PREVIOUS_LAST_NAME_HINT,
+  validatePreviousLastName,
+  previousLastNameErrorSummaryList,
+  normalisePreviousLastNameFields,
+  formatPreviousNamesForDisplay,
   nameErrorSummaryList,
   trnErrorSummaryList,
   validatePhoneNumber,

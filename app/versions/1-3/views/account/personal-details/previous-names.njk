@@ -1,0 +1,71 @@
+{% extends "layout.njk" %}
+
+{% set primaryNavId = 'account' %}
+{% set accountSection = 'personal-details' %}
+{% set title = 'Previous last name or names' %}
+{% set errors = errors or {} %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ govukBackLink({
+        text: "Back to application" if returnTo else "Back to your details",
+        href: returnTo or "/account/personal-details"
+      }) }}
+
+      {% if errorList and errorList.length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorList
+        }) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-l">{{ title }}</h1>
+      <p class="govuk-body">Schools may need this for safeguarding checks, for example if your last name has changed after marriage, divorce, a deed poll or adoption.</p>
+
+      <form method="post" action="/account/personal-details/previous-names" novalidate>
+        {% if returnTo %}
+          <input type="hidden" name="returnTo" value="{{ returnTo }}">
+        {% endif %}
+
+        {{ govukRadios({
+          name: "usedPreviousLastName",
+          idPrefix: "usedPreviousLastName",
+          fieldset: {
+            legend: {
+              text: "Have you used a different last name before?",
+              classes: "govuk-fieldset__legend--m"
+            },
+            attributes: { id: "usedPreviousLastName" }
+          },
+          hint: { text: "For example, after marriage, divorce, a deed poll or adoption." },
+          errorMessage: { text: errors.usedPreviousLastName } if errors.usedPreviousLastName,
+          items: [
+            {
+              value: "Yes",
+              text: "Yes",
+              checked: usedPreviousLastName == "Yes",
+              conditional: {
+                html: govukInput({
+                  label: { text: "Previous last name or names" },
+                  id: "previousNames",
+                  name: "previousNames",
+                  value: previousNames,
+                  hint: { text: "For example, a maiden name or name at birth, if it is different from the name you use now." },
+                  errorMessage: { text: errors.previousNames } if errors.previousNames
+                })
+              }
+            },
+            {
+              value: "No",
+              text: "No",
+              checked: usedPreviousLastName == "No"
+            }
+          ]
+        }) }}
+
+        {{ govukButton({ text: "Save changes" }) }}
+      </form>
+    </div>
+  </div>
+{% endblock %}

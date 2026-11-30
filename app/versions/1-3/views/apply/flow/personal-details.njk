@@ -2,6 +2,8 @@
 {% from "apply/flow/includes/heading.njk" import applicationHeading, completedSection with context %}
 {% set title = "Personal details" %}
 {% set details = application.personalDetails %}
+{% set previousNamesErrors = previousNamesErrors or {} %}
+{% set previousNamesErrorList = previousNamesErrorList or [] %}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -58,13 +60,54 @@
     <div class="govuk-grid-column-two-thirds">
       <h3 class="govuk-heading-m">Additional details for this application</h3>
       <p class="govuk-body">Answer the questions below. These details are only used for this application.</p>
+      <p class="govuk-body">
+        You can also save previous last name details on
+        <a class="govuk-link" href="/account/personal-details/previous-names?returnTo={{ ("/jobs/" + job.id + "/apply/personal-details") | urlencode }}">your profile</a>
+        to reuse them on future applications.
+      </p>
 
       <form method="post">
-        {{ govukInput({
-          label: { text: "Previous names (optional)", classes: "govuk-label--s" },
-          hint: { text: "For example, a maiden name or name at birth. If this is different from the name you use now." },
-          name: "previousNames",
-          value: details.previousNames
+        {% if previousNamesErrorList.length %}
+          {{ govukErrorSummary({
+            titleText: "There is a problem",
+            errorList: previousNamesErrorList
+          }) }}
+        {% endif %}
+
+        {{ govukRadios({
+          name: "usedPreviousLastName",
+          idPrefix: "usedPreviousLastName",
+          fieldset: {
+            legend: {
+              text: "Have you used a different last name before?",
+              classes: "govuk-fieldset__legend--s"
+            },
+            attributes: { id: "usedPreviousLastName" }
+          },
+          hint: { text: "For example, after marriage, divorce, a deed poll or adoption." },
+          errorMessage: { text: previousNamesErrors.usedPreviousLastName } if previousNamesErrors.usedPreviousLastName,
+          items: [
+            {
+              value: "Yes",
+              text: "Yes",
+              checked: details.usedPreviousLastName == "Yes",
+              conditional: {
+                html: govukInput({
+                  label: { text: "Previous last name or names", classes: "govuk-label--s" },
+                  id: "previousNames",
+                  name: "previousNames",
+                  value: details.previousNames,
+                  hint: { text: "For example, a maiden name or name at birth, if it is different from the name you use now." },
+                  errorMessage: { text: previousNamesErrors.previousNames } if previousNamesErrors.previousNames
+                })
+              }
+            },
+            {
+              value: "No",
+              text: "No",
+              checked: details.usedPreviousLastName == "No"
+            }
+          ]
         }) }}
 
         {% call govukFieldset({

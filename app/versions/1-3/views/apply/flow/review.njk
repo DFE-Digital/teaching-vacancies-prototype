@@ -34,7 +34,12 @@
           { key: { text: "Phone number" }, value: { text: details.phone or "Not provided" } },
           { key: { text: "TRN" }, value: { text: details.trn or "Not provided" } },
           { key: { text: "Email address" }, value: { text: details.email or "—" } },
-          { key: { text: "Previous names" }, value: { text: details.previousNames or "Not provided" } },
+          {
+            key: { text: "Previous last name or names" },
+            value: {
+              text: "No previous names" if details.usedPreviousLastName == "No" else (details.previousNames or "Not provided")
+            }
+          },
           { key: { text: "Address" }, value: { html: (details.addressLine1 or "") + "<br>" + (details.addressLine2 + "<br>" if details.addressLine2 else "") + (details.town or "") + "<br>" + (details.county + "<br>" if details.county else "") + (details.postcode or "") + "<br>" + (details.country or "") } },
           { key: { text: "Skilled Worker visa sponsorship" }, value: { text: details.skilledWorker or "Not answered" } },
           { key: { text: "National Insurance number" }, value: { text: details.niNumber if details.nationalInsurance == "Yes" else "Not provided" } },

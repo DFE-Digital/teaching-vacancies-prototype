@@ -1,0 +1,130 @@
+{% extends "layout.njk" %}
+{% from "includes/version-path.njk" import versionPath %}
+
+{% set contentPage = true %}
+{% set mainClasses = "govuk-main-wrapper--auto-spacing app-documentation app-guide-wrapper" %}
+
+{% block pageTitle %}
+  {{ guide.guideTitle }} - Documentation - GOV.UK
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukBreadcrumbs({
+    classes: "govuk-!-display-none-print govuk-breadcrumbs--collapse-on-mobile",
+    items: [
+      { text: "Home", href: "/home" },
+      { text: "Documentation", href: "/documentation" },
+      { text: guide.guideTitle }
+    ]
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="app-guide app-guide--full-width">
+    <p class="govuk-body govuk-!-margin-bottom-2">
+      <span class="govuk-caption-xl">Content · v1.3 prototype · card #{{ guide.ticketId }}</span>
+    </p>
+    <h1 class="govuk-heading-xl app-guide__title">{{ guide.guideTitle }}</h1>
+    <p class="govuk-body-l app-guide__description">{{ guide.guideDescription }}</p>
+
+    <p class="govuk-body">
+      <strong>Labels:</strong>
+      {% for label in guide.labels %}
+        <span class="govuk-tag govuk-tag--grey govuk-!-margin-right-1">{{ label }}</span>
+      {% endfor %}
+    </p>
+
+    <div class="app-guide__main">
+      <h2 class="govuk-heading-l" id="user-story">User story</h2>
+      <p class="govuk-body govuk-!-margin-bottom-8">{{ guide.userStory }}</p>
+
+      <h2 class="govuk-heading-l" id="prototype-links">Try in the prototype</h2>
+      <p class="govuk-body">Sign in as a jobseeker (or use <a class="govuk-link" href="{{ versionPath('/account/sign-in-as-profile') }}">Sign in as profile</a>) then open:</p>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        <li>
+          <a class="govuk-link" href="{{ versionPath(guide.prototypePaths.applyPersonalDetails) }}">Apply — Personal details</a>
+          — Yes/No question and conditional text field under <strong>Additional details for this application</strong>.
+        </li>
+        <li>
+          <a class="govuk-link" href="{{ versionPath(guide.prototypePaths.yourDetails) }}">Your details</a>
+          — summary row with <strong>Edit</strong> for previous names.
+        </li>
+        <li>
+          <a class="govuk-link" href="{{ versionPath(guide.prototypePaths.editPreviousNames) }}">Edit previous last name or names</a>
+        </li>
+        <li>
+          <a class="govuk-link" href="{{ versionPath(guide.prototypePaths.applyReview) }}">Review your application</a>
+          — check row before submit.
+        </li>
+      </ul>
+
+      <h2 class="govuk-heading-l" id="success-criteria">Success criteria (prototype)</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        {% for item in guide.successCriteria %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="govuk-heading-l" id="content">Question and copy</h2>
+      <table class="govuk-table govuk-!-margin-bottom-8">
+        <caption class="govuk-table__caption govuk-table__caption--m">Personal details — previous names block</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">Element</th>
+            <th scope="col" class="govuk-table__header">Copy</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Question</td>
+            <td class="govuk-table__cell">{{ guide.question.legend }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Question hint</td>
+            <td class="govuk-table__cell">{{ guide.question.hint }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Field label (if Yes)</td>
+            <td class="govuk-table__cell">{{ guide.question.followUpLabel }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Field hint</td>
+            <td class="govuk-table__cell">{{ guide.question.followUpHint }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 class="govuk-heading-l" id="validation">Validation</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        {% for rule in guide.validation %}
+          <li>{{ rule }}</li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="govuk-heading-l" id="data">Session data</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-4">
+        <li>Profile: <code>user.profile.usedPreviousLastName</code>, <code>user.profile.previousNames</code></li>
+        <li>Application: <code>application.personalDetails.usedPreviousLastName</code>, <code>application.personalDetails.previousNames</code></li>
+      </ul>
+      <p class="govuk-body govuk-!-margin-bottom-8">
+        Saved from Your details or when Apply personal details is submitted. New applications prefill from profile when those fields are empty.
+      </p>
+
+      <h2 class="govuk-heading-l" id="implementation">Implementation</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        <li>Apply: <code>{{ guide.implementation.applyView }}</code>, <code>{{ guide.implementation.applyRoutes }}</code></li>
+        <li>Your details: <code>{{ guide.implementation.profileView }}</code>, <code>{{ guide.implementation.profileRoutes }}</code></li>
+        <li>Shared validation: <code>{{ guide.implementation.lib }}</code></li>
+      </ul>
+
+      <aside class="app-related govuk-!-margin-top-8">
+        <h2 class="govuk-heading-m app-related__heading">Related</h2>
+        <ul class="app-related__list">
+          <li class="app-related__item"><a class="govuk-link" href="/documentation">Documentation contents</a></li>
+          <li class="app-related__item"><a class="govuk-link" href="{{ versionPath('/documentation/quick-apply-journey-v13') }}">Quick Apply journey map (v1.3)</a></li>
+          <li class="app-related__item"><a class="govuk-link" href="{{ versionPath('/documentation/profile-changes') }}">Profile changes</a></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+{% endblock %}

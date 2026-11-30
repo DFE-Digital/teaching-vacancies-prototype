@@ -8,6 +8,10 @@ module.exports = {
 
   recentWork: [
     {
+      href: '/documentation/previous-names-3521',
+      text: 'Previous last name or names (#3521)'
+    },
+    {
       href: '/documentation/your-account',
       text: 'Your account hub'
     },
@@ -42,6 +46,12 @@ module.exports = {
   ],
 
   topics: [
+    {
+      href: '/documentation/previous-names-3521',
+      title: 'Previous last name or names (#3521)',
+      description:
+        'KCSIE-related previous last name collection in Quick Apply Personal details and Your details — Yes/No prompt, validation, profile prefill, and review.'
+    },
     {
       href: '/documentation/fe-additional-allowances-3436',
       title: 'Remove additional allowances for colleges (#3436)',

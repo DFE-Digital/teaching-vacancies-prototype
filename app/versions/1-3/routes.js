@@ -121,6 +121,11 @@ router.get('/documentation/your-account', (req, res) => {
   res.render('documentation/your-account', { guide })
 })
 
+router.get('/documentation/previous-names-3521', (req, res) => {
+  const guide = require('./data/previous-names-3521')
+  res.render('documentation/previous-names-3521', { guide })
+})
+
 router.get('/documentation/job-advert-listing-styles', (req, res) => {
   const guide = require('./data/job-advert-listing-styles')
   const jobs = require('./data/jobs.json')
