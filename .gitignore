@@ -13,3 +13,5 @@ node_modules/*
 
 # Local UCD context pack and experiment notes (not for version control)
 app/ucd-context/
+.cursor/rules/ucd-context.mdc
+AGENTS.md
