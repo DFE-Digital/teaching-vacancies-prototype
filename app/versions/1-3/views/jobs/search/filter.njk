@@ -87,8 +87,18 @@
 {% block content %}
   <div class="app-results-heading govuk-!-margin-bottom-6">
     <h1 class="govuk-heading-l">
-      <span id="job-count">240</span> jobs found
+      <span id="job-count">{{ jobResultsCount if jobResultsCount is defined else '240' }}</span> jobs found
     </h1>
+    {% if resultsFirst and hasJobResults %}
+      <p class="govuk-body-s govuk-!-margin-bottom-0 app-jobs-listing__results-first-hint">
+        Vacancies are shown first on mobile.
+        <a class="govuk-link" href="?search-controls-first">Show search controls first</a>
+      </p>
+    {% elif query['search-controls-first'] is defined and hasJobResults %}
+      <p class="govuk-body-s govuk-!-margin-bottom-0">
+        <a class="govuk-link" href="/search/home?location={{ data['location'] | urlencode }}">Show vacancies first on mobile</a>
+      </p>
+    {% endif %}
   </div>
 
   {% if data['sort'] %}
@@ -162,12 +172,17 @@
 
   <!-- we then only show the jobs that have a number match, meaning they match the filters! -->
 
-  <div class="app-jobs-listing">
+  <div class="app-jobs-listing{% if hasJobResults %} app-jobs-listing--has-results{% endif %}{% if resultsFirst and hasJobResults %} app-jobs-listing--results-first{% endif %}">
   {# Descoped: job alert promo on search results #}
   {% include "includes/jobs-search-form-details.njk" %}
   <div class="app-jobs-listing__filter-link app-action-bar__filter govuk-!-margin-bottom-4"></div>
+  {% if activeFilterCount and activeFilterCount > 0 %}
+    <p class="govuk-body-s app-jobs-listing__active-filters govuk-!-margin-bottom-4">
+      {{ activeFilterCount }} filter{% if activeFilterCount != 1 %}s{% endif %} applied — use Filter jobs to change them.
+    </p>
+  {% endif %}
   {% if data['keywords'] %}
-    <p class="govuk-body">Results match your keywords. Role and education phase filters are only applied if you select them.</p>
+    <p class="govuk-body app-jobs-listing__keywords-note">Results match your keywords. Role and education phase filters are only applied if you select them.</p>
   {% endif %}
 
   <div class="app-filter-layout">
@@ -339,15 +354,19 @@
 {% endblock %}
 
 {% block pageScripts %}
+  {% set filterJobsButtonText = 'Filter jobs' %}
+  {% if activeFilterCount and activeFilterCount > 0 %}
+    {% set filterJobsButtonText = 'Filter jobs (' + (activeFilterCount | string) + ')' %}
+  {% endif %}
   <script src="/public/javascripts/components/filter-toggle-button/filter-toggle-button.js"></script>
   <script>
     new AppFrontend.FilterToggleButton({
       bigModeMediaQuery: '(min-width: 630px)',
-      startHidden: false,
+      startHidden: true,
       toggleButton: {
         container: $('.app-jobs-listing__filter-link'),
-        showText: 'Show filter',
-        hideText: 'Hide filter',
+        showText: '{{ filterJobsButtonText }}',
+        hideText: 'Hide filters',
         useLink: true,
         classes: 'app-show-filter'
       },

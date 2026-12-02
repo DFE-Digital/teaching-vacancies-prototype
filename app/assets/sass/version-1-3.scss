@@ -33,6 +33,63 @@ body.govuk-template__body {
   }
 }
 
+@include govuk-media-query($until: 629px) {
+  .app-jobs-listing--results-first.app-jobs-listing--has-results {
+    display: flex;
+    flex-direction: column;
+
+    .app-filter-layout {
+      order: 1;
+    }
+
+    .app-jobs-listing__filter-link {
+      order: 2;
+    }
+
+    .app-jobs-search-details {
+      order: 3;
+    }
+
+    .app-jobs-listing__keywords-note {
+      order: 4;
+    }
+
+    .app-jobs-listing__active-filters {
+      order: 2;
+    }
+
+    .app-filter-layout__content {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .app-filter-layout__content > div {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-filter-layout__content .app-jobs {
+      order: 1;
+    }
+
+    .app-filter-layout__content .app-jobs-sort-form,
+    .app-filter-layout__content .govuk-grid-row {
+      order: 2;
+    }
+  }
+
+  .app-jobs-listing__results-first-hint {
+    margin-top: govuk-spacing(2);
+  }
+}
+
+@include govuk-media-query($from: 630px) {
+  .app-jobs-listing__results-first-hint {
+    display: none;
+  }
+}
+
 .app-jobs-search-details {
   display: none;
 

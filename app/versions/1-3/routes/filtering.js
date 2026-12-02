@@ -251,6 +251,23 @@ function annotateKeywordHits (jobs, keywords) {
     return jobs
 }
 
+const {
+    countListedJobs,
+    activeFilterCount,
+    resultsFirstFromQuery
+} = require('../lib/search-results-listing')
+
+function searchResultsViewLocals (req, jobs) {
+    const data = req.session.data || {}
+    const jobResultsCount = countListedJobs(jobs, data)
+    return {
+        jobResultsCount,
+        hasJobResults: jobResultsCount > 0,
+        activeFilterCount: activeFilterCount(data),
+        resultsFirst: resultsFirstFromQuery(req.query)
+    }
+}
+
 function redirectToCleanLocationQuery(req, res, location, borough) {
     const params = new URLSearchParams(req.query)
     let shouldRedirect = false
@@ -442,7 +459,8 @@ module.exports = router => {
             londonBoroughs: buildLondonBoroughs(jobs, req.query),
             locationRefinements: buildLocationRefinements(location, jobs),
             isLondonSearch: isLondonSearch(location),
-            query: req.query
+            query: req.query,
+            ...searchResultsViewLocals(req, visibleJobs)
         })
     })
 
@@ -507,7 +525,8 @@ module.exports = router => {
             londonBoroughs: buildLondonBoroughs(jobs, req.query),
             locationRefinements: buildLocationRefinements(location, jobs),
             isLondonSearch: isLondonSearch(location),
-            query: req.query
+            query: req.query,
+            ...searchResultsViewLocals(req, visibleJobs)
         })
     })
 

@@ -8,6 +8,10 @@ module.exports = {
 
   recentWork: [
     {
+      href: '/documentation/mobile-search-results-first',
+      text: 'Mobile search — vacancies first'
+    },
+    {
       href: '/documentation/previous-names-3521',
       text: 'Previous last name or names (#3521)'
     },
@@ -46,6 +50,12 @@ module.exports = {
   ],
 
   topics: [
+    {
+      href: '/documentation/mobile-search-results-first',
+      title: 'Mobile search — vacancies first',
+      description:
+        'Mobile job search experiment: show vacancy cards before filter and change-search controls; server-side result counts and ?search-controls-first control.'
+    },
     {
       href: '/documentation/previous-names-3521',
       title: 'Previous last name or names (#3521)',

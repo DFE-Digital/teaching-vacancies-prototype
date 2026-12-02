@@ -10,3 +10,6 @@ lib/extensions/_extensions.scss
 .port.tmp
 node_modules/*
 .tmuxp.*
+
+# Local UCD context pack and experiment notes (not for version control)
+app/ucd-context/

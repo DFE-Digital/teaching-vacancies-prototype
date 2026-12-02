@@ -1,0 +1,55 @@
+{% extends "layout.njk" %}
+{% from "includes/version-path.njk" import versionPath %}
+
+{% set contentPage = true %}
+{% set mainClasses = "govuk-main-wrapper--auto-spacing app-documentation app-guide-wrapper" %}
+
+{% block pageTitle %}
+  {{ guide.guideTitle }} - Documentation - GOV.UK
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukBreadcrumbs({
+    classes: "govuk-!-display-none-print govuk-breadcrumbs--collapse-on-mobile",
+    items: [
+      { text: "Home", href: "/home" },
+      { text: "Documentation", href: "/documentation" },
+      { text: guide.guideTitle }
+    ]
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="app-guide app-guide--full-width">
+    <p class="govuk-body govuk-!-margin-bottom-2">
+      <span class="govuk-caption-xl">Design experiment · v1.3</span>
+    </p>
+    <h1 class="govuk-heading-xl app-guide__title">{{ guide.guideTitle }}</h1>
+    <p class="govuk-body-l app-guide__description">{{ guide.guideDescription }}</p>
+
+    <h2 class="govuk-heading-l govuk-!-margin-top-6">Problem</h2>
+    <p class="govuk-body">{{ guide.problemStatement }}</p>
+
+    <h2 class="govuk-heading-l">Try in the prototype</h2>
+    <ul class="govuk-list govuk-list--bullet">
+      <li><a class="govuk-link" href="{{ versionPath(guide.prototypePaths.resultsFirst) }}">Results first (default)</a> — use a narrow viewport or device toolbar.</li>
+      <li><a class="govuk-link" href="{{ versionPath(guide.prototypePaths.controlLayout) }}">Search controls first</a> — control layout.</li>
+      <li><a class="govuk-link" href="{{ versionPath(guide.prototypePaths.jobsHome) }}">Jobs home</a> — start a new search.</li>
+    </ul>
+
+    <h2 class="govuk-heading-l">What changed</h2>
+    <ul class="govuk-list govuk-list--bullet">
+      {% for item in guide.behaviours %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="govuk-heading-l">Implementation</h2>
+    <ul class="govuk-list govuk-list--bullet">
+      <li><code>{{ guide.implementation.listingLib }}</code></li>
+      <li><code>{{ guide.implementation.routes }}</code></li>
+      <li><code>{{ guide.implementation.view }}</code></li>
+      <li><code>{{ guide.implementation.styles }}</code></li>
+    </ul>
+  </div>
+{% endblock %}
