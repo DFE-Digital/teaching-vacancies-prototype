@@ -112,6 +112,24 @@ function ensureSignedInJobseeker (req, users) {
   return req.session.user
 }
 
+/**
+ * Prototype shortcut: ?logged-in on any v1.3 URL signs in as jbloggs@example.com
+ * with first name Joe and last name Bloggs (profile capture treated complete).
+ */
+function applyLoggedInQueryState (req, users) {
+  if (!Object.prototype.hasOwnProperty.call(req.query, 'logged-in')) {
+    return null
+  }
+  if (!req.session.data) req.session.data = {}
+  ensureSignedInJobseeker(req, users)
+  const profile = req.session.user.profile
+  profile.firstName = 'Joe'
+  profile.lastName = 'Bloggs'
+  profile.profileCaptureComplete = true
+  req.session.data.signedIn = true
+  return req.session.user
+}
+
 module.exports = {
   ensureJobseekerAlerts,
   seedJobseekerAlerts,
@@ -123,5 +141,6 @@ module.exports = {
   getAlertEditForm,
   updateAlert,
   deleteAlert,
-  ensureSignedInJobseeker
+  ensureSignedInJobseeker,
+  applyLoggedInQueryState
 }

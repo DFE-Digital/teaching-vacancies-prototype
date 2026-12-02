@@ -9,7 +9,7 @@ module.exports = {
   guideDescription:
     'Design specification for the signed-in account landing page: page header, intro, and six featured task links with icon tiles.',
   imageDir: 'your-account',
-  prototypePath: '/jobseekers/account',
+  prototypePath: '/jobseekers/account?logged-in',
   referenceScreenshot: 'navigation-ia-1-3/1-3-account-hub.png',
   implementation: {
     view: 'views/jobseekers/account.njk',

@@ -1,6 +1,8 @@
 const express = require('express')
 const router = express.Router()
 const flash = require('connect-flash')
+const users = require('./data/users.json')
+const { applyLoggedInQueryState } = require('./lib/jobseeker-session')
 const {
   isSignInFlowPath,
   returnUrlFromRequest,
@@ -10,6 +12,7 @@ const {
 router.use(flash())
 
 router.use((req, res, next) => {
+  applyLoggedInQueryState(req, users)
   res.locals.referrer = req.query.referrer
   res.locals.query = req.query
   res.locals.homeSearchStack = Object.prototype.hasOwnProperty.call(req.query, 'v2')
