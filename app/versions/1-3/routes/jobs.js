@@ -5,6 +5,7 @@ const _ = require('lodash')
 const users = require('../data/users.json')
 const { tagClassForStatus } = require('../lib/application-status-tags')
 const { showAdditionalAllowancesOnJobListing } = require('../lib/quick-apply-fe')
+const { redirectAfterJobseekerSignIn } = require('../lib/profiles-retirement')
 const liveProxy = require('./live-proxy')
 
 function prototypeVersions () {
@@ -163,7 +164,7 @@ module.exports = router => {
     if (!req.session.user) {
       req.session.user = users[0]
     }
-    res.redirect('/jobseekers/account')
+    return redirectAfterJobseekerSignIn(req, res, '/jobseekers/account')
   })
 
   router.get('/jobs', (req, res) => {

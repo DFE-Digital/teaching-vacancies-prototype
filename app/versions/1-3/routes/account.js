@@ -339,6 +339,11 @@ const {
   jobseekerSignInHref,
   oneLoginStartHref
 } = require('../lib/return-url')
+const {
+  CASE_INTERSTITIAL,
+  acceptProfilesRetirement,
+  redirectAfterJobseekerSignIn
+} = require('../lib/profiles-retirement')
 
 module.exports = router => {
 
@@ -503,6 +508,53 @@ module.exports = router => {
     }
   })
 
+  router.get('/account/profiles-retirement-notice', (req, res) => {
+    if (!req.session.data.signedIn) {
+      return res.redirect('/account/sign-in/jobseeker?returnUrl=' + encodeURIComponent('/account/profiles-retirement-notice'))
+    }
+    if (!req.session.data) req.session.data = {}
+    req.session.data.profilesCommsCase = CASE_INTERSTITIAL
+    const returnUrl = normalizeReturnUrl(req.query.returnUrl) || '/jobseekers/account'
+    res.render('account/profiles-retirement-notice', {
+      returnUrl,
+      agreed: false
+    })
+  })
+
+  router.post('/account/profiles-retirement-notice', (req, res) => {
+    if (!req.session.data.signedIn) {
+      return res.redirect('/account/sign-in/jobseeker')
+    }
+    if (!req.session.data) req.session.data = {}
+    req.session.data.profilesCommsCase = CASE_INTERSTITIAL
+
+    const returnUrl = normalizeReturnUrl(req.body.returnUrl) || '/jobseekers/account'
+    const agreed = req.body.profilesRetirementTerms === 'agreed' ||
+      (Array.isArray(req.body.profilesRetirementTerms) && req.body.profilesRetirementTerms.includes('agreed'))
+
+    if (!agreed) {
+      return res.render('account/profiles-retirement-notice', {
+        returnUrl,
+        agreed: false,
+        errorMessage: {
+          text: 'Select that you agree to the Teaching Vacancies terms and conditions'
+        },
+        errorSummary: {
+          titleText: 'There is a problem',
+          errorList: [
+            {
+              text: 'Select that you agree to the Teaching Vacancies terms and conditions',
+              href: '#profilesRetirementTerms-agreed'
+            }
+          ]
+        }
+      })
+    }
+
+    acceptProfilesRetirement(req)
+    return res.redirect(returnUrl)
+  })
+
   router.post('/account/sign-in', (req, res) => {
     if(req.body.emailAddress) {
       res.locals.user = req.session.user = users.find(user => user.emailAddress == req.body.emailAddress)
@@ -529,11 +581,11 @@ module.exports = router => {
 
     const returnUrl = resolveSignInReturnUrl(req, req.body.returnUrl)
     if (returnUrl) {
-      res.redirect(returnUrl)
+      return redirectAfterJobseekerSignIn(req, res, returnUrl)
     } else if (req.session.user.profile.previousApplication == 'Yes') {
-      res.redirect('/account/new/confirmation')
+      return redirectAfterJobseekerSignIn(req, res, '/account/new/confirmation')
     } else {
-      res.redirect('/jobseekers/account')
+      return redirectAfterJobseekerSignIn(req, res, '/jobseekers/account')
     }
   })
 

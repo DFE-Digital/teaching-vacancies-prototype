@@ -4,6 +4,13 @@ const flash = require('connect-flash')
 const users = require('./data/users.json')
 const { applyLoggedInQueryState } = require('./lib/jobseeker-session')
 const {
+  applyProfilesCommsQueryState,
+  setProfilesRetirementLocals,
+  needsProfilesRetirementInterstitial,
+  isExemptFromInterstitialGate,
+  profilesRetirementNoticeHref
+} = require('./lib/profiles-retirement')
+const {
   isSignInFlowPath,
   returnUrlFromRequest,
   signInHref,
@@ -13,6 +20,8 @@ router.use(flash())
 
 router.use((req, res, next) => {
   applyLoggedInQueryState(req, users)
+  applyProfilesCommsQueryState(req)
+  setProfilesRetirementLocals(req, res)
   res.locals.referrer = req.query.referrer
   res.locals.query = req.query
   res.locals.homeSearchStack = Object.prototype.hasOwnProperty.call(req.query, 'v2')
@@ -36,8 +45,47 @@ router.use((req, res, next) => {
     res.locals.activeNav = 'applications'
   }
 
+  if (
+    needsProfilesRetirementInterstitial(req) &&
+    !isExemptFromInterstitialGate(req.path) &&
+    isProfilesRetirementAccountOrProfilePath(req.path)
+  ) {
+    return res.redirect(profilesRetirementNoticeHref(cleanProfilesRetirementReturnUrl(req)))
+  }
+
   next()
 })
+
+function isProfilesRetirementAccountOrProfilePath (path) {
+  return (
+    path.startsWith('/jobseekers/') ||
+    path.startsWith('/account/') ||
+    path.startsWith('/profile') ||
+    path.startsWith('/jobalerts/')
+  )
+}
+
+function cleanProfilesRetirementReturnUrl (req) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(req.query || {})) {
+    if (
+      key === 'profiles-comms' ||
+      key === 'profiles-comms-reset' ||
+      key === 'logged-in'
+    ) {
+      continue
+    }
+    if (Array.isArray(value)) {
+      value.forEach(function (item) {
+        params.append(key, item)
+      })
+    } else if (value !== undefined && value !== null && value !== '') {
+      params.set(key, String(value))
+    }
+  }
+  const query = params.toString()
+  return req.path + (query ? '?' + query : '')
+}
 
 require('./lib/session-timeout')(router)
 
@@ -127,6 +175,11 @@ router.get('/documentation/your-account', (req, res) => {
 router.get('/documentation/previous-names-3521', (req, res) => {
   const guide = require('./data/previous-names-3521')
   res.render('documentation/previous-names-3521', { guide })
+})
+
+router.get('/documentation/profiles-retirement-3516', (req, res) => {
+  const guide = require('./data/profiles-retirement-3516')
+  res.render('documentation/profiles-retirement-3516', { guide })
 })
 
 router.get('/documentation/mobile-search-results-first', (req, res) => {

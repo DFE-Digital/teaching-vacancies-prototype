@@ -1,0 +1,162 @@
+{% extends "layout.njk" %}
+{% from "includes/version-path.njk" import versionPath %}
+
+{% set contentPage = true %}
+{% set mainClasses = "govuk-main-wrapper--auto-spacing app-documentation app-guide-wrapper" %}
+
+{% block pageTitle %}
+  {{ guide.guideTitle }} - Documentation - GOV.UK
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukBreadcrumbs({
+    classes: "govuk-!-display-none-print govuk-breadcrumbs--collapse-on-mobile",
+    items: [
+      { text: "Home", href: "/home" },
+      { text: "Documentation", href: "/documentation" },
+      { text: guide.guideTitle }
+    ]
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="app-guide app-guide--full-width">
+    <p class="govuk-body govuk-!-margin-bottom-2">
+      <span class="govuk-caption-xl">Design · v1.3 prototype · card #{{ guide.ticketId }}</span>
+    </p>
+    <h1 class="govuk-heading-xl app-guide__title">{{ guide.guideTitle }}</h1>
+    <p class="govuk-body-l app-guide__description">{{ guide.guideDescription }}</p>
+
+    <p class="govuk-body">
+      <strong>Labels:</strong>
+      {% for label in guide.labels %}
+        <span class="govuk-tag govuk-tag--grey govuk-!-margin-right-1">{{ label }}</span>
+      {% endfor %}
+    </p>
+
+    <div class="app-guide__main">
+      <h2 class="govuk-heading-l" id="user-need">User need</h2>
+      <p class="govuk-body govuk-!-margin-bottom-8">{{ guide.userNeed }}</p>
+
+      <h2 class="govuk-heading-l" id="try">Try in the prototype</h2>
+      <p class="govuk-body">Each link sets the case flag and resets acceptance so you can re-demo.</p>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        {% for case in guide.cases %}
+          <li>
+            <a class="govuk-link" href="{{ versionPath(case.tryHref) }}">{{ case.tryLabel }}</a>
+            {% if case.secondaryTryHref %}
+              ·
+              <a class="govuk-link" href="{{ versionPath(case.secondaryTryHref) }}">{{ case.secondaryTryLabel }}</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="govuk-heading-l" id="cases">Two cases</h2>
+      {% for case in guide.cases %}
+        <h3 class="govuk-heading-m" id="case-{{ case.id }}">{{ case.name }}</h3>
+        <p class="govuk-body">{{ case.summary }}</p>
+        <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-6">
+          <li><strong>T&amp;C enforcement:</strong> {{ "Yes" if case.canEnforceTerms else "No" }}</li>
+          <li><strong>Placement:</strong> {{ case.placement }}</li>
+        </ul>
+      {% endfor %}
+
+      <h2 class="govuk-heading-l" id="comparison">Comparison</h2>
+      <table class="govuk-table govuk-!-margin-bottom-8">
+        <caption class="govuk-table__caption govuk-table__caption--m">Banner vs interstitial</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">Aspect</th>
+            <th scope="col" class="govuk-table__header">Case 1 — Banner</th>
+            <th scope="col" class="govuk-table__header">Case 2 — Interstitial</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for row in guide.comparison %}
+            <tr class="govuk-table__row">
+              <th scope="row" class="govuk-table__header">{{ row.aspect }}</th>
+              <td class="govuk-table__cell">{{ row.banner }}</td>
+              <td class="govuk-table__cell">{{ row.interstitial }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h2 class="govuk-heading-l" id="copy">Draft copy</h2>
+      <p class="govuk-body">Shared basic messaging (timings placeholder until switchover cadence is agreed).</p>
+      <table class="govuk-table govuk-!-margin-bottom-8">
+        <caption class="govuk-table__caption govuk-table__caption--m">Content strings</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">Element</th>
+            <th scope="col" class="govuk-table__header">Copy</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Banner heading</td>
+            <td class="govuk-table__cell">{{ guide.copy.bannerHeading }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Banner body</td>
+            <td class="govuk-table__cell">{{ guide.copy.bannerBody }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Interstitial title</td>
+            <td class="govuk-table__cell">{{ guide.copy.interstitialTitle }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Interstitial intro</td>
+            <td class="govuk-table__cell">{{ guide.copy.interstitialIntro }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Interstitial replacement</td>
+            <td class="govuk-table__cell">{{ guide.copy.interstitialReplacement }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">Timing note</td>
+            <td class="govuk-table__cell">{{ guide.copy.interstitialTimingNote }}</td>
+          </tr>
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">T&amp;C checkbox</td>
+            <td class="govuk-table__cell">{{ guide.copy.termsCheckboxLabel }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 class="govuk-heading-l" id="success-criteria">Success criteria (prototype)</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        {% for item in guide.successCriteria %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="govuk-heading-l" id="open-questions">Open questions</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        {% for item in guide.openQuestions %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="govuk-heading-l" id="implementation">Implementation</h2>
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-8">
+        <li>Shared copy / guide data: <code>data/profiles-retirement-3516.js</code></li>
+        <li>Session helpers: <code>lib/profiles-retirement.js</code> (<code>?profiles-comms=banner|interstitial</code>, <code>?profiles-comms-reset=1</code>)</li>
+        <li>Case 1 banner: <code>views/includes/profiles-retirement-banner.njk</code> (via <code>layout.njk</code>)</li>
+        <li>Case 2 interstitial: <code>views/account/profiles-retirement-notice.njk</code>, routes in <code>routes/account.js</code></li>
+      </ul>
+
+      <aside class="app-related govuk-!-margin-top-8">
+        <h2 class="govuk-heading-s app-related__heading">Related content</h2>
+        <ul class="app-related__list">
+          {% for item in guide.related %}
+            <li class="app-related__item">
+              <a class="govuk-link" href="{{ versionPath(item.href) }}">{{ item.text }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </aside>
+    </div>
+  </div>
+{% endblock %}

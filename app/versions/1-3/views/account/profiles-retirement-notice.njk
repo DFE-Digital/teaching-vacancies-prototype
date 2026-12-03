@@ -1,0 +1,66 @@
+{% extends "layout.njk" %}
+{% from "includes/version-path.njk" import versionPath %}
+
+{% set title = profilesRetirement.interstitialTitle %}
+{% set forceSignedIn = true %}
+{% set accountAreaMain = true %}
+
+{% block pageTitle %}
+  {{ profilesRetirement.interstitialTitle }} - {{ serviceName }} - GOV.UK
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary %}
+        {{ govukErrorSummary(errorSummary) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-xl">{{ profilesRetirement.interstitialTitle }}</h1>
+
+      <p class="govuk-body-l">{{ profilesRetirement.interstitialIntro }}</p>
+      <p class="govuk-body">{{ profilesRetirement.interstitialReplacement }}</p>
+      <p class="govuk-body">{{ profilesRetirement.interstitialTimingNote }}</p>
+
+      <p class="govuk-body">
+        Read the
+        <a class="govuk-link" href="{{ versionPath('/pages/terms-and-conditions') }}" target="_blank" rel="noopener noreferrer">
+          terms and conditions<span class="govuk-visually-hidden"> (opens in new tab)</span>
+        </a>
+        before you continue.
+      </p>
+
+      <form method="post" action="{{ versionPath('/account/profiles-retirement-notice') }}" novalidate>
+        {% if returnUrl %}
+          <input type="hidden" name="returnUrl" value="{{ returnUrl }}">
+        {% endif %}
+
+        {{ govukCheckboxes({
+          idPrefix: "profilesRetirementTerms",
+          name: "profilesRetirementTerms",
+          fieldset: {
+            legend: {
+              text: "Terms and conditions",
+              classes: "govuk-fieldset__legend--m"
+            }
+          },
+          hint: {
+            text: profilesRetirement.termsCheckboxHint
+          },
+          errorMessage: errorMessage,
+          items: [
+            {
+              value: "agreed",
+              text: profilesRetirement.termsCheckboxLabel,
+              checked: agreed === true
+            }
+          ]
+        }) }}
+
+        {{ govukButton({
+          text: profilesRetirement.continueButton
+        }) }}
+      </form>
+    </div>
+  </div>
+{% endblock %}

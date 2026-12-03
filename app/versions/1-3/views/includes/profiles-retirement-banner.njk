@@ -1,0 +1,7 @@
+{# Trello #3516 Case 1 — Important banner (no T&C enforcement) #}
+{% if showProfilesRetirementBanner and profilesRetirement %}
+  {{ govukNotificationBanner({
+    titleText: "Important",
+    html: '<p class="govuk-notification-banner__heading">' + profilesRetirement.bannerHeading + '</p><p class="govuk-body">' + profilesRetirement.bannerBody + '</p>'
+  }) }}
+{% endif %}

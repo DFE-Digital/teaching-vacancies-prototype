@@ -89,6 +89,16 @@
   {% set mainClasses = mainClasses | default("govuk-main-wrapper--auto-spacing") %}
 {% endif %}
 
+{% block main %}
+  <div class="govuk-width-container {{ containerClasses }}">
+    {% block beforeContent %}{% endblock %}
+    <main class="govuk-main-wrapper {{ mainClasses }}" id="main-content" role="main"{% if mainLang %} lang="{{ mainLang }}"{% endif %}>
+      {% include "includes/profiles-retirement-banner.njk" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+
 {% if useAutoStoreData %}
   {% block footer %}
     {% include "includes/footer.njk" %}

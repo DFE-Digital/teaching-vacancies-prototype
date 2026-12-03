@@ -8,6 +8,10 @@ module.exports = {
 
   recentWork: [
     {
+      href: '/documentation/profiles-retirement-3516',
+      text: 'Profiles retirement communications (#3516)'
+    },
+    {
       href: '/documentation/mobile-search-results-first',
       text: 'Mobile search — vacancies first'
     },
@@ -50,6 +54,12 @@ module.exports = {
   ],
 
   topics: [
+    {
+      href: '/documentation/profiles-retirement-3516',
+      title: 'Profiles retirement communications (#3516)',
+      description:
+        'Two cases for telling jobseekers Profiles are no longer visible to hiring staff — Important banner vs post–sign-in interstitial with T&C checkbox.'
+    },
     {
       href: '/documentation/mobile-search-results-first',
       title: 'Mobile search — vacancies first',
