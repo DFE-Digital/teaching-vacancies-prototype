@@ -5,7 +5,7 @@
 const copy = {
   bannerHeading: 'Your profile is no longer visible to schools',
   bannerBody:
-    'The Profiles feature is being retired. Hiring staff can no longer view your profile. We are introducing a new streamlined replacement.',
+    'We’re retiring profiles. Schools can no longer see your profile. A simpler way to keep your account details for job applications is coming soon.',
   interstitialTitle: 'Changes to your profile',
   interstitialIntro:
     'We’re retiring profiles. Schools can no longer see your profile.',
@@ -21,17 +21,17 @@ const copy = {
 module.exports = {
   guideTitle: 'Profiles retirement communications (#3516)',
   guideDescription:
-    'Two prototype cases for telling signed-in jobseekers that Profiles are no longer visible to hiring staff: an Important banner (no T&C enforcement) versus a post–sign-in interstitial with a required T&C checkbox.',
+    'Two prototype cases for telling signed-in jobseekers that schools can no longer see their profile: an Important banner (no T&C enforcement) versus a post–sign-in interstitial with a required T&C checkbox.',
   ticketId: '3516',
   labels: ['Dev', 'Design', 'Content'],
   userNeed:
-    'Jobseekers are anxious that incorrect or outdated profile information may still be visible to schools. We need to tell them that Profiles are no longer viewable by hiring staff, and that a streamlined replacement is coming.',
+    'Jobseekers worry that incorrect or outdated profile information may still be visible to schools. We need to tell them we’re retiring profiles, that schools can no longer see their profile, and that a simpler way to keep account details is coming. Profiles will be retired from 1 February 2027.',
   successCriteria: [
     'Case 1 shows an Important notification banner on signed-in account-area pages and legacy Profile routes.',
     'Case 1 cannot enforce terms and conditions acceptance.',
     'Case 2 interrupts once after sign-in with copy, a T&C checkbox, and Continue.',
     'Case 2 blocks progress until the checkbox is accepted.',
-    'Both cases share the same basic retirement messaging (timings left as a placeholder).'
+    'Both cases share the same retirement messaging, including retirement from 1 February 2027 on the interstitial.'
   ],
   copy,
   cases: [
@@ -88,7 +88,7 @@ module.exports = {
     'Should this apply to all signed-in jobseekers, or only those who had a Profile? (Prototype currently shows for all signed-in users in the selected case.)',
     'Should we also send an email instead of, or as well as, in-product messaging?',
     'Do users need an explicit “I’ve seen this” control on the banner case?',
-    'Final switchover timings and replacement product name once cadence is agreed.'
+    'What do we call the streamlined replacement in live content once the product name is agreed?'
   ],
   related: [
     { href: '/documentation/profile-changes', text: 'Profile changes (RP07 — remove Profile)' },

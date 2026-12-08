@@ -58,7 +58,7 @@ module.exports = {
       href: '/documentation/profiles-retirement-3516',
       title: 'Profiles retirement communications (#3516)',
       description:
-        'Two cases for telling jobseekers Profiles are no longer visible to hiring staff — Important banner vs post–sign-in interstitial with T&C checkbox.'
+        'Two cases for telling jobseekers schools can no longer see their profile — Important banner vs post–sign-in interstitial with T&C checkbox (retired from 1 February 2027).'
     },
     {
       href: '/documentation/mobile-search-results-first',
