@@ -15,9 +15,10 @@ module.exports = {
   },
   behaviours: [
     'Server counts listed jobs and sets app-jobs-listing--has-results (no JS flash of the full search form).',
-    'Default results-first on viewports under 630px: vacancy list before Filter jobs and Change your search.',
+    'Default results-first only on phone portrait (under tablet / 641px and portrait): vacancy list before Filter jobs and Change your search.',
+    'Tablet, iPad, and landscape keep the desktop filter sidebar layout.',
     'Duplicate grey search form hidden when results exist; keywords stay in collapsed Change your search.',
-    'Filter jobs opens the existing overlay; panel starts hidden on mobile.'
+    'Filter jobs opens the existing overlay; panel starts hidden on mobile portrait only.'
   ],
   implementation: {
     listingLib: 'lib/search-results-listing.js',

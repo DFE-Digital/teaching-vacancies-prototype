@@ -67,13 +67,46 @@ function writePreviousNamesToProfile (user, fields) {
 }
 
 function syncPersonalDetailsFromProfile (application, user) {
-  // Profile-owned fields only — do not overwrite application address / visa / NI / patterns
-  application.personalDetails = Object.assign(
-    {},
-    application.personalDetails || {},
-    personalDetailsFromProfile(user)
-  )
+  // Profile-owned fields only — do not overwrite application address / visa / NI / patterns.
+  // Keep existing application values when the profile field is blank (imported mock seed).
+  const existing = application.personalDetails || {}
+  const fromProfile = personalDetailsFromProfile(user)
+  application.personalDetails = Object.assign({}, existing, {
+    firstName: fromProfile.firstName || existing.firstName || '',
+    lastName: fromProfile.lastName || existing.lastName || '',
+    phone: fromProfile.phone || existing.phone || '',
+    email: fromProfile.email || existing.email || '',
+    trn: fromProfile.trn || existing.trn || ''
+  })
   prefillPreviousNamesOnApplication(application, user)
+}
+
+function importedPersonalDetailsSeed (user) {
+  const profile = (user && user.profile) || {}
+  const fromProfile = previousNamesFromProfile(profile)
+  const fromUser = personalDetailsFromProfile(user)
+  return Object.assign({}, fromUser, {
+    // Quick Apply imported mock — Joe Bloggs when profile/sign-in fields are empty
+    firstName: fromUser.firstName || 'Joe',
+    lastName: fromUser.lastName || 'Bloggs',
+    phone: fromUser.phone || '07123456789',
+    email: fromUser.email || 'joe.bloggs@email.com',
+    trn: fromUser.trn || '1234567',
+    usedPreviousLastName: fromProfile.usedPreviousLastName || 'No',
+    previousNames: fromProfile.previousNames || '',
+    addressLine1: '42 Maple Road',
+    addressLine2: '',
+    town: (profile.town || '').trim() || 'London',
+    county: 'Greater London',
+    postcode: 'N14 6PB',
+    country: 'United Kingdom',
+    skilledWorker: 'No',
+    nationalInsurance: 'Yes',
+    niNumber: (profile.nationalInsuranceNumber || '').trim() || 'AB123456C',
+    workingPatterns: ['Full time', 'Part time'],
+    extraDetails: 'Available full time, or 3 days a week as a job share.',
+    applicationOnlyDetailsProvided: true
+  })
 }
 
 function defaultApplication (user) {
@@ -82,48 +115,43 @@ function defaultApplication (user) {
   return {
     submitted: false,
     statuses: {
-      'personal-details': 'Needs review',
-      'professional-status': 'Needs review',
-      qualifications: 'Needs review',
-      training: 'Needs review',
-      memberships: 'Needs review',
-      'work-history': 'Needs review',
+      'personal-details': 'Imported',
+      'professional-status': 'Imported',
+      qualifications: 'Imported',
+      training: 'Imported',
+      memberships: 'Imported',
+      'work-history': 'Imported',
       'personal-statement': 'Incomplete',
-      references: 'Needs review',
+      references: 'Imported',
       'equal-opportunities': 'Incomplete',
-      support: 'Needs review',
+      support: 'Imported',
       declarations: 'Incomplete'
     },
-    personalDetails: Object.assign({}, personalDetailsFromProfile(user), previousNamesFromProfile(profile), {
-      addressLine1: '',
-      addressLine2: '',
-      town: '',
-      county: '',
-      postcode: '',
-      country: '',
-      skilledWorker: '',
-      nationalInsurance: '',
-      niNumber: '',
-      workingPatterns: [],
-      extraDetails: ''
-    }),
+    personalDetails: importedPersonalDetailsSeed(user),
     professionalStatus: {
       qts: 'Yes',
-      qtsYear: '1990',
-      ageRange: 'Secondary, mathematics',
+      qtsYear: '2015',
+      ageRange: 'Primary, key stage 1 and 2',
       induction: 'Yes'
     },
     qualifications: [
-      { id: 'qual-1', type: 'Undergraduate degree', subject: 'Health Science', organisation: 'Lakeside University', grade: 'Honours', year: 'December 2020' },
-      { id: 'qual-2', type: 'Undergraduate degree', subject: 'Biomedical Science', organisation: 'Brookville Technical College', grade: 'Honours', year: 'December 2020' },
-      { id: 'qual-3', type: 'Undergraduate degree', subject: 'Health Science', organisation: 'Vertapple Technical College', grade: 'Honours', year: 'December 2020' }
+      { id: 'qual-1', type: 'Undergraduate degree', subject: 'Primary Education', organisation: 'University of London', grade: '2:1', year: 'June 2014' },
+      { id: 'qual-2', type: 'A level', subject: 'English Literature', organisation: 'North London Sixth Form', grade: 'B', year: 'June 2011' },
+      { id: 'qual-3', type: 'GCSE', subject: 'Mathematics', organisation: 'Southgate High School', grade: 'A', year: 'June 2009' }
     ],
     training: [
-      { id: 'train-1', name: 'Rock climbing', provider: 'TeachTrainLtd', grade: 'Pass', date: '2020', length: '1 year' },
-      { id: 'train-2', name: 'Rock climbing', provider: 'TeachTrainLtd', grade: 'Pass', date: '2020', length: '1 year' }
+      { id: 'train-1', name: 'Safeguarding children level 2', provider: 'Local authority CPD', grade: 'Pass', date: '2023', length: '1 day' },
+      { id: 'train-2', name: 'Supporting pupils with SEND', provider: 'NASEN', grade: 'Pass', date: '2022', length: '2 days' }
     ],
     memberships: [
-      { id: 'mem-1', name: 'test', type: '', number: '', joined: '', exam: 'Yes' }
+      {
+        id: 'mem-1',
+        name: 'Chartered College of Teaching',
+        type: 'Associate member',
+        number: 'CCT-48291',
+        joined: '2019',
+        exam: 'No'
+      }
     ],
     jobs: [
       {
@@ -138,37 +166,133 @@ function defaultApplication (user) {
         current: 'yes',
         duties: 'Supported classroom learning, small groups and pupils with additional needs.',
         reason: ''
+      },
+      {
+        id: 'role-2',
+        organisation: 'Thrive Learning Center',
+        title: 'SEN support assistant',
+        subjects: 'Special educational needs',
+        startMonth: '1',
+        startYear: '2020',
+        endMonth: '8',
+        endYear: '2022',
+        current: 'no',
+        duties: 'One-to-one and small-group support for pupils with EHC plans.',
+        reason: 'Moved to a teaching assistant role for broader classroom experience.'
       }
     ],
     gaps: [
       {
         id: 'gap-1',
         type: 'work',
-        reason: 'Career break',
+        reason: 'Career break for caring responsibilities',
         organisation: 'Not in work',
-        startMonth: 'December',
-        startYear: '2006',
-        endMonth: 'October',
-        endYear: '2026'
+        startMonth: 'September',
+        startYear: '2018',
+        endMonth: 'December',
+        endYear: '2019'
       }
     ],
-    personalStatement: 'Enim explicabo amet. Cumque repellendus consequatur. Earum veritatis qui. Et laudantium eum. Reprehenderit mollitia et. Omnis iste natus. Distinctio et dicta. Quo et culpa.',
+    personalStatement: '',
     references: [
-      { id: 'ref-1', name: 'Greta Wrobel', jobTitle: 'Teacher', organisation: 'Falmouth High School', relationship: 'Mentor', email: 'greta.wrobel@education.gov.uk', phone: '202-328-4294', current: 'Yes' },
-      { id: 'ref-2', name: 'Jaymie Bechtelar', jobTitle: 'Headteacher', organisation: 'Hartmoore High', relationship: 'Mentor', email: 'jaymie.bechtelar@education.gov.uk', phone: '(781) 849-7282', current: 'Yes' },
-      { id: 'ref-3', name: 'Darrell Schmidt DC', jobTitle: 'Teacher', organisation: 'Mulloowon High', relationship: 'Mentor', email: 'darrell.schmidt@example.com', phone: '886-469-3463', current: 'Yes' }
+      { id: 'ref-1', name: 'Greta Wrobel', jobTitle: 'Teacher', organisation: 'Falmouth High School', relationship: 'Line manager', email: 'greta.wrobel@education.gov.uk', phone: '020 7946 0123', current: 'Yes' },
+      { id: 'ref-2', name: 'Jaymie Bechtelar', jobTitle: 'Headteacher', organisation: 'Hartmoore High', relationship: 'Previous headteacher', email: 'jaymie.bechtelar@education.gov.uk', phone: '020 7946 0456', current: 'Yes' }
     ],
-    contactReferees: 'No',
+    contactReferees: 'Yes',
     equalOpportunities: {},
     support: {
       needed: 'Yes',
-      details: 'Omnis praesentium deleniti. Et in cumque.'
+      details: 'I need written interview questions in advance and a quiet room for assessment tasks.'
     },
     declarations: {
       safeguarding: '',
       relationship: ''
     }
   }
+}
+
+function ensureImportedMockData (application, user) {
+  if (!application || !application.statuses) return application
+  const seed = defaultApplication(user)
+
+  if (application.statuses['personal-details'] === 'Imported') {
+    const details = application.personalDetails || {}
+    const seedDetails = importedPersonalDetailsSeed(user)
+    const needsAddressSeed = !(details.addressLine1 || '').trim()
+    const needsSignInSeed = !(details.firstName || '').trim() ||
+      !(details.lastName || '').trim() ||
+      !(details.phone || '').trim() ||
+      !(details.email || '').trim() ||
+      !(details.trn || '').trim()
+    if (needsAddressSeed || needsSignInSeed) {
+      application.personalDetails = Object.assign({}, seedDetails, details, {
+        firstName: (details.firstName || '').trim() || seedDetails.firstName,
+        lastName: (details.lastName || '').trim() || seedDetails.lastName,
+        phone: (details.phone || '').trim() || seedDetails.phone,
+        email: (details.email || '').trim() || seedDetails.email,
+        trn: (details.trn || '').trim() || seedDetails.trn,
+        addressLine1: (details.addressLine1 || '').trim() || seedDetails.addressLine1,
+        addressLine2: (details.addressLine2 || '').trim() || seedDetails.addressLine2,
+        town: (details.town || '').trim() || seedDetails.town,
+        county: (details.county || '').trim() || seedDetails.county,
+        postcode: (details.postcode || '').trim() || seedDetails.postcode,
+        country: (details.country || '').trim() || seedDetails.country,
+        skilledWorker: (details.skilledWorker || '').trim() || seedDetails.skilledWorker,
+        nationalInsurance: (details.nationalInsurance || '').trim() || seedDetails.nationalInsurance,
+        niNumber: (details.niNumber || '').trim() || seedDetails.niNumber,
+        workingPatterns: (details.workingPatterns && details.workingPatterns.length)
+          ? details.workingPatterns
+          : seedDetails.workingPatterns,
+        extraDetails: (details.extraDetails || '').trim() || seedDetails.extraDetails,
+        usedPreviousLastName: (details.usedPreviousLastName || '').trim() || seedDetails.usedPreviousLastName,
+        applicationOnlyDetailsProvided: true
+      })
+    }
+  }
+
+  if (application.statuses['professional-status'] === 'Imported') {
+    const status = application.professionalStatus || {}
+    if (!status.qts && !status.relevantQualification) {
+      application.professionalStatus = Object.assign({}, seed.professionalStatus, status)
+    }
+  }
+
+  if (application.statuses.qualifications === 'Imported' && !(application.qualifications || []).length) {
+    application.qualifications = seed.qualifications
+  }
+
+  if (application.statuses.training === 'Imported' && !(application.training || []).length) {
+    application.training = seed.training
+  }
+
+  if (application.statuses.memberships === 'Imported') {
+    const memberships = application.memberships || []
+    const onlyPlaceholder = memberships.length === 1 && (memberships[0].name || '').toLowerCase() === 'test'
+    if (!memberships.length || onlyPlaceholder) {
+      application.memberships = seed.memberships
+    }
+  }
+
+  if (application.statuses['work-history'] === 'Imported' && !(application.jobs || []).length) {
+    application.jobs = seed.jobs
+    application.gaps = seed.gaps
+  }
+
+  if (application.statuses.references === 'Imported' && !(application.references || []).length) {
+    application.references = seed.references
+    if (!application.contactReferees) application.contactReferees = seed.contactReferees
+  }
+
+  if (application.statuses.support === 'Imported') {
+    const support = application.support || {}
+    if (!support.needed) {
+      application.support = Object.assign({}, seed.support)
+    } else if ((support.details || '').indexOf('Omnis praesentium') !== -1) {
+      application.support.details = seed.support.details
+    }
+  }
+
+  return application
 }
 
 function getJob (req) {
@@ -186,31 +310,11 @@ function getApplication (req, jobId) {
   }
   const application = req.session.data.applications[jobId]
   Object.keys(application.statuses || {}).forEach((key) => {
-    if (application.statuses[key] === 'Imported') {
-      application.statuses[key] = 'Needs review'
+    if (application.statuses[key] === 'Needs review') {
+      application.statuses[key] = 'Imported'
     }
   })
-  // Clear legacy prototype seed values so fields stay empty until the user fills them
-  const details = application.personalDetails
-  if (details) {
-    if (details.addressLine1 === '1 High Street') {
-      details.addressLine1 = ''
-      details.addressLine2 = ''
-      details.town = ''
-      details.county = ''
-      details.postcode = ''
-      details.country = ''
-    }
-    if (!details.applicationOnlyDetailsProvided) {
-      if (details.skilledWorker === 'No') details.skilledWorker = ''
-      if (details.nationalInsurance === 'No') details.nationalInsurance = ''
-      if (Array.isArray(details.workingPatterns) &&
-          details.workingPatterns.length === 1 &&
-          details.workingPatterns[0] === 'Part time') {
-        details.workingPatterns = []
-      }
-    }
-  }
+  ensureImportedMockData(application, req.session.user)
   return application
 }
 
@@ -296,9 +400,12 @@ module.exports = function (router) {
     const profile = (req.session.user && req.session.user.profile) || {}
     const details = application.personalDetails || {}
     const fullName = [details.firstName, details.lastName].filter(Boolean).join(' ').trim()
+    const trnFromProfile = formatTrnForDisplay(profile)
     renderApply(req, res, 'apply/flow/personal-details', {
       fullName: fullName || '—',
-      trnDisplay: formatTrnForDisplay(profile),
+      trnDisplay: trnFromProfile !== 'Not provided'
+        ? trnFromProfile
+        : (formatTrnForDisplay({ trn: details.trn }) || 'Not provided'),
       phoneDisplay: details.phone || 'Not provided',
       emailDisplay: details.email || '—'
     })
@@ -332,9 +439,12 @@ module.exports = function (router) {
       })
       application.personalDetails = details
       const fullName = [details.firstName, details.lastName].filter(Boolean).join(' ').trim()
+      const trnFromProfile = formatTrnForDisplay(profile)
       return renderApply(req, res, 'apply/flow/personal-details', {
         fullName: fullName || '—',
-        trnDisplay: formatTrnForDisplay(profile),
+        trnDisplay: trnFromProfile !== 'Not provided'
+          ? trnFromProfile
+          : (formatTrnForDisplay({ trn: details.trn }) || 'Not provided'),
         phoneDisplay: details.phone || 'Not provided',
         emailDisplay: details.email || '—',
         previousNamesErrors: previousErrors,

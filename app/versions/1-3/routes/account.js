@@ -65,9 +65,16 @@ function redirectAfterPersonalDetailsSave (req, res) {
   return res.redirect('/account/personal-details')
 }
 
+function findQuickApplyDemoUser () {
+  return users.find(user =>
+    user.emailAddress === 'joe.bloggs@email.com' ||
+    user.emailAddress === 'jbloggs@example.com'
+  ) || users[0]
+}
+
 function ensurePrototypeSignedIn (req) {
   if (!req.session.user) {
-    req.session.user = users.find(user => user.emailAddress === 'jbloggs@example.com') || users[0]
+    req.session.user = findQuickApplyDemoUser()
   }
   req.session.data.signedIn = true
   if (!req.session.user.profile) req.session.user.profile = {}
@@ -559,7 +566,7 @@ module.exports = router => {
     if(req.body.emailAddress) {
       res.locals.user = req.session.user = users.find(user => user.emailAddress == req.body.emailAddress)
     } else {
-      res.locals.user = req.session.user = users.find(user => user.emailAddress === 'jbloggs@example.com') || users[0]
+      res.locals.user = req.session.user = findQuickApplyDemoUser()
     }
     req.session.data.signedIn = true
     if (!req.session.user.profile) req.session.user.profile = {}

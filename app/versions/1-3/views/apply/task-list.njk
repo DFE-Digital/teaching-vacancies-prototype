@@ -19,7 +19,7 @@
 
         {{ govukNotificationBanner({
           classes: "govuk-visually-hidden",
-          html: '<p class="govuk-notification-banner__heading">Check sections marked <strong>Needs review</strong> before you submit.</p>'
+          html: '<p class="govuk-notification-banner__heading">Check sections marked <strong>Imported</strong> before you submit.</p>'
         }) }}
 
         {{ applicationPageTitle() }}
@@ -53,7 +53,7 @@
                 {% if section.status == "Incomplete" %}
                   {{ govukTag({ text: "Incomplete", classes: "govuk-tag--yellow" }) }}
                 {% elif section.status == "Imported" or section.status == "Needs review" %}
-                  {{ govukTag({ text: "Needs review", classes: "govuk-tag--blue" }) }}
+                  {{ govukTag({ text: "Imported", classes: "govuk-tag--green" }) }}
                 {% elif section.status == "Completed" %}
                   {{ govukTag({ text: "Completed", classes: "govuk-tag--green" }) }}
                 {% else %}

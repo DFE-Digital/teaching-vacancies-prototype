@@ -26,7 +26,7 @@ function showAdditionalAllowancesOnJobListing (job) {
 }
 
 function displaySectionStatus (status) {
-  if (status === 'Imported' || status === 'Needs review') return 'Needs review'
+  if (status === 'Imported' || status === 'Needs review') return 'Imported'
   return status
 }
 

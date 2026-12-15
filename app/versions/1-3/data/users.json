@@ -15,15 +15,18 @@
     }
   },
   {
-    "emailAddress": "jbloggs@example.com",
+    "emailAddress": "joe.bloggs@email.com",
     "password": "tv",
     "accountType": "teacher",    
     "marketingPreferences": "Yes, open to receiving marketing messages",
     "profile": {
       "status": "Active",
-      "firstName": "Racheal",
-      "lastName": "Smith",
-      "providePhoneNumber": null,
+      "firstName": "Joe",
+      "lastName": "Bloggs",
+      "providePhoneNumber": "Yes",
+      "phoneNumber": "07123456789",
+      "trn": "1234567",
+      "TRN": "1234567",
       "provideWork": "Yes",
       "roles": [
         "Teacher"

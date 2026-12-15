@@ -62,13 +62,13 @@ module.exports = {
         'Inconsistent statuses made progress hard to scan.'
       ],
       implemented: [
-        '“Needs review” (blue) replaces “Imported”; “Completed” uses green tag (apply/task-list.njk).',
-        'Banner text tells users to review Needs review sections.',
+        '“Imported” (green) for reused application data; “Completed” also uses green tag (apply/task-list.njk).',
+        'Banner text tells users to review Imported sections.',
         'Review and submit primary action only when canSubmitApplication is true; inset + preview link otherwise.',
         'All sections still shown for FE support roles — product may later hide school-only tasks.'
       ],
       screenshot: 'tv4-task-list.png',
-      screenshotCaption: 'Task list with Needs review tags and submit gate.',
+      screenshotCaption: 'Task list with Imported tags and submit gate.',
       prototypePath: '/apply/task-list'
     },
     {

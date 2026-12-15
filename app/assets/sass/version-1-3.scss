@@ -33,7 +33,42 @@ body.govuk-template__body {
   }
 }
 
-@include govuk-media-query($until: 629px) {
+// Mobile search chrome only in phone portrait. Tablet / iPad and landscape keep desktop layout.
+// GOV.UK "desktop" is 769px, which left iPad portrait (768px) on the mobile filter pattern.
+$app-jobs-listing-desktop-from: tablet;
+
+@include govuk-media-query($from: $app-jobs-listing-desktop-from) {
+  .app-filter-layout__filter {
+    float: left;
+    margin-right: govuk-spacing(6);
+    max-width: 310px;
+    min-width: 260px;
+    width: 100%;
+  }
+
+  .app-filter-layout__filter:focus {
+    outline: none;
+  }
+
+  .js-enabled .app-filter-layout__filter {
+    background-color: transparent;
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    overflow-y: visible;
+    z-index: auto;
+  }
+
+  .app-jobs-listing__results-first-hint,
+  .app-jobs-listing .app-jobs-listing__filter-link,
+  .app-results-heading .app-action-bar__filter,
+  .app-action-bar .app-action-bar__filter {
+    display: none;
+  }
+}
+
+@media (max-width: 40.0525em) and (orientation: portrait) {
   .app-jobs-listing--results-first.app-jobs-listing--has-results {
     display: flex;
     flex-direction: column;
@@ -84,7 +119,7 @@ body.govuk-template__body {
   }
 }
 
-@include govuk-media-query($from: 630px) {
+@media (min-width: 40.0625em), (orientation: landscape) {
   .app-jobs-listing__results-first-hint {
     display: none;
   }
@@ -740,6 +775,11 @@ body.govuk-template__body {
 
 .app-profile-capture-form .govuk-form-group:has(#postcode) {
   margin-top: 20px;
+}
+
+// Quick Apply form pages: H2 + intro + form at ~standard form width
+.app-apply-form-width {
+  max-width: 630px;
 }
 
 @import "patterns/moj-modal-dialogue";

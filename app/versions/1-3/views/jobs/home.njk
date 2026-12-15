@@ -39,6 +39,10 @@
 
 <div class="home_index home_index--hero-v2{% if homeSearchStack %} home_index--hero-v2-search-stack{% endif %}{% if homeHeroV1 %} home_index--hero-v1{% endif %}">
 
+    {{ govukNotificationBanner({
+      html: '<p class="govuk-body">The Profiles feature is being retired. We are introducing a streamlined replacement in spring 2027.</p>'
+    }) }}
+
     <header class="home-hero__page-header search__inner">
       <div class="home-hero__page-title">
         <h1 class="home-hero__title" id="home-hero-title">Find school and college jobs near you</h1>
@@ -49,7 +53,7 @@
     <section class="search home-hero" aria-labelledby="home-hero-title">
       <div class="search__inner home-hero__panel-wrap{% if homeSearchStack %} home-hero__panel-wrap--dual{% endif %}">
         <div class="home-hero__panel home-hero__panel--search">
-          <form id="filter" class="home" method="get" action="/search/home" novalidate>
+          <form id="filter" class="home" method="get" action="/jobsfemerge" novalidate>
             <div class="search__form">
               <div class="search__field">
                 <div class="govuk-form-group">

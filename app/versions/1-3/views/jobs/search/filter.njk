@@ -66,7 +66,7 @@
       width: auto;
     }
 
-    @media (min-width: 630px) {
+    @media (min-width: 40.0625em), (orientation: landscape) {
       .app-jobs-listing .app-jobs-listing__filter-link {
         display: none;
       }
@@ -361,7 +361,7 @@
   <script src="/public/javascripts/components/filter-toggle-button/filter-toggle-button.js"></script>
   <script>
     new AppFrontend.FilterToggleButton({
-      bigModeMediaQuery: '(min-width: 630px)',
+      bigModeMediaQuery: '(min-width: 40.0625em), (orientation: landscape)',
       startHidden: true,
       toggleButton: {
         container: $('.app-jobs-listing__filter-link'),
