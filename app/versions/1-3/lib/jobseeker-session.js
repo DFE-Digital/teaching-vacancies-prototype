@@ -170,5 +170,7 @@ module.exports = {
   updateAlert,
   deleteAlert,
   ensureSignedInJobseeker,
+  applyQuickApplyDemoIdentity,
+  isQuickApplyDemoUser,
   applyLoggedInQueryState
 }

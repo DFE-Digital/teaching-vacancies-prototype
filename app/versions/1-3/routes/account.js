@@ -9,7 +9,9 @@ const {
   updateAlertFromForm,
   findAlert,
   getAlertEditForm,
-  ensureSignedInJobseeker
+  ensureSignedInJobseeker,
+  applyQuickApplyDemoIdentity,
+  isQuickApplyDemoUser
 } = require('../lib/jobseeker-session')
 const {
   getTrn,
@@ -78,6 +80,17 @@ function ensurePrototypeSignedIn (req) {
   }
   req.session.data.signedIn = true
   if (!req.session.user.profile) req.session.user.profile = {}
+}
+
+/** Seed Joe Bloggs (and related demo fields) and mark profile capture complete. */
+function seedJobseekerSignInProfile (user) {
+  if (!user) return
+  if (!user.profile) user.profile = {}
+  applyDemoPersonalDetails(user.profile)
+  if (isQuickApplyDemoUser(user)) {
+    applyQuickApplyDemoIdentity(user)
+  }
+  user.profile.profileCaptureComplete = true
 }
 
 function renderAddYourDetails (req, res, options) {
@@ -370,7 +383,7 @@ module.exports = router => {
   }
 
   router.get('/account/sign-in/jobseeker', (req, res) => {
-    req.session.data.jobseekerProfileCaptureRequired = true
+    delete req.session.data.jobseekerProfileCaptureRequired
     const returnUrl = captureSignInReturnUrl(req)
     const from = typeof req.query.from === 'string' ? req.query.from.trim() : ''
     const signInContextMessage = jobseekerSignInContextByFrom[from] || null
@@ -386,18 +399,25 @@ module.exports = router => {
     if (Object.prototype.hasOwnProperty.call(req.query, 'new-user')) {
       captureSignInReturnUrl(req)
       ensurePrototypeSignedIn(req)
-      req.session.data.jobseekerProfileCaptureRequired = false
-      const returnUrl = normalizeReturnUrl(req.query.returnUrl)
-      if (returnUrl) {
-        req.session.data.afterProfileCaptureReturnUrl = returnUrl
+      delete req.session.data.jobseekerProfileCaptureRequired
+
+      // Explicit capture demos for the prototypes index only
+      if (req.query.capture === '2' || req.query.capture === '3') {
+        const returnUrl = normalizeReturnUrl(req.query.returnUrl)
+        if (returnUrl) {
+          req.session.data.afterProfileCaptureReturnUrl = returnUrl
+        }
+        return res.redirect(
+          req.query.capture === '2'
+            ? '/account/add-your-details-2'
+            : '/account/add-your-details-3'
+        )
       }
-      let capturePath = '/account/add-your-details'
-      if (req.query.capture === '2') {
-        capturePath = '/account/add-your-details-2'
-      } else if (req.query.capture === '3') {
-        capturePath = '/account/add-your-details-3'
-      }
-      return res.redirect(capturePath)
+
+      seedJobseekerSignInProfile(req.session.user)
+      ensureJobseekerAlerts(req.session)
+      const returnUrl = resolveSignInReturnUrl(req, req.query.returnUrl)
+      return redirectAfterJobseekerSignIn(req, res, returnUrl || '/jobseekers/account')
     }
 
     const returnUrl = captureSignInReturnUrl(req)
@@ -571,20 +591,9 @@ module.exports = router => {
     req.session.data.signedIn = true
     if (!req.session.user.profile) req.session.user.profile = {}
 
-    const needsProfileCapture = req.session.data.jobseekerProfileCaptureRequired === true
-    if (!needsProfileCapture) {
-      applyDemoPersonalDetails(req.session.user.profile)
-    }
+    delete req.session.data.jobseekerProfileCaptureRequired
+    seedJobseekerSignInProfile(req.session.user)
     ensureJobseekerAlerts(req.session)
-
-    if (needsProfileCapture) {
-      delete req.session.data.jobseekerProfileCaptureRequired
-      const returnUrl = resolveSignInReturnUrl(req, req.body.returnUrl)
-      if (returnUrl) {
-        req.session.data.afterProfileCaptureReturnUrl = returnUrl
-      }
-      return res.redirect('/account/add-your-details')
-    }
 
     const returnUrl = resolveSignInReturnUrl(req, req.body.returnUrl)
     if (returnUrl) {
