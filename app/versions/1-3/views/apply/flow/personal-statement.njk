@@ -5,7 +5,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full app-apply-form-width">
+    <div class="govuk-grid-column-full">
       {{ applicationHeading() }}
       <h2 class="govuk-heading-l">Personal statement</h2>
       <p class="govuk-body">Your personal statement is your opportunity to explain why you are suitable for this role. Schools and colleges typically expect personal statements to be about 500 to 1,000 words.</p>
@@ -41,14 +41,21 @@
           name: "personalStatement",
           id: "personalStatement",
           label: { text: "Personal statement", classes: "govuk-visually-hidden" },
-          maxlength: 10000,
+          maxlength: 1500,
+          countType: "words",
           rows: 12,
           hint: { text: "The word limit is 1,500 words. Schools and colleges typically expect 500 to 1,000 words." },
-          value: application.personalStatement
+          value: application.personalStatement,
+          formGroup: { classes: "app-personal-statement-count" }
         }) }}
-        <p class="govuk-body">You have written {{ wordCount }} words.</p>
+        <p class="govuk-body" id="personal-statement-status">You have written <span id="personal-statement-word-count">{{ wordCount }}</span> words. The word limit is 1,500 words. Schools and colleges typically expect personal statements to be 500 to 1,000 words.</p>
+        <div class="govuk-visually-hidden" id="personal-statement-status-live" aria-live="polite"></div>
         {{ completedSection("personal-statement") }}
       </form>
     </div>
   </div>
+{% endblock %}
+
+{% block pageScripts %}
+  <script src="/public/javascripts/personal-statement-word-count.js"></script>
 {% endblock %}

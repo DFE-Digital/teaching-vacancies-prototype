@@ -777,9 +777,76 @@ $app-jobs-listing-desktop-from: tablet;
   margin-top: 20px;
 }
 
-// Quick Apply form pages: H2 + intro + form at ~standard form width
-.app-apply-form-width {
-  max-width: 630px;
+// Quick Apply review: in-page links inherit 16px from body; match 19px body copy.
+.app-apply-review a {
+  font-size: 19px;
+  line-height: 1.3157894737;
+}
+
+// Extra space above “Have you completed this section?” on Quick Apply pages.
+.app-apply-completed {
+  margin-top: 50px;
+}
+
+// Personal statement: one merged word-count status; hide GOV.UK remaining-count messages.
+.app-personal-statement-count {
+  .govuk-character-count__status,
+  .govuk-character-count__sr-status {
+    display: none;
+  }
+}
+
+// MOJ alert (https://design-patterns.service.justice.gov.uk/components/alert/)
+.moj-alert {
+  display: grid;
+  margin-bottom: govuk-spacing(6);
+  padding: govuk-spacing(2);
+  border: 5px solid transparent;
+  background: govuk-colour("white");
+  grid-template-columns: min-content fit-content(960px);
+  gap: govuk-spacing(2);
+  @include govuk-font($size: false);
+
+  &:focus {
+    outline: $govuk-focus-width solid $govuk-focus-colour;
+  }
+}
+
+.moj-alert__icon {
+  display: block;
+  width: govuk-px-to-rem(30px);
+  height: govuk-px-to-rem(30px);
+  fill: currentcolor;
+}
+
+.moj-alert__content {
+  display: block;
+  padding-top: govuk-px-to-rem(5px);
+  overflow: hidden;
+  color: govuk-colour("black");
+  @include govuk-font-size($size: 19);
+
+  @include govuk-media-query($from: tablet) {
+    padding-top: govuk-px-to-rem(2px);
+  }
+}
+
+.moj-alert__heading {
+  display: block;
+  margin-top: 0;
+  margin-bottom: govuk-px-to-rem(5px);
+  color: govuk-colour("black");
+  @include govuk-font-size($size: 24);
+  @include govuk-typography-weight-bold;
+
+  @include govuk-media-query($from: tablet) {
+    margin-bottom: govuk-px-to-rem(3px);
+  }
+}
+
+.moj-alert--information {
+  border-color: govuk-colour("blue");
+  color: govuk-colour("blue");
 }
 
 @import "patterns/moj-modal-dialogue";

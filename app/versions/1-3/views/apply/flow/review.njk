@@ -3,15 +3,24 @@
 {% set details = application.personalDetails %}
 {% set status = application.professionalStatus %}
 
-{% macro sectionHeading(text, href) %}
-  <div class="app-section-heading">
-    <h2 class="govuk-heading-l">{{ text }}</h2>
-    <a class="govuk-link" href="{{ href }}">Change<span class="govuk-visually-hidden"> {{ text }}</span></a>
+{% macro reviewSummaryCard(text, href) %}
+  <div class="govuk-summary-card govuk-!-margin-bottom-6">
+    <div class="govuk-summary-card__title-wrapper">
+      <h2 class="govuk-summary-card__title">{{ text }}</h2>
+      <ul class="govuk-summary-card__actions">
+        <li class="govuk-summary-card__action">
+          <a class="govuk-link" href="{{ href }}">Change<span class="govuk-visually-hidden"> {{ text }}</span></a>
+        </li>
+      </ul>
+    </div>
+    <div class="govuk-summary-card__content">
+      {{ caller() }}
+    </div>
   </div>
 {% endmacro %}
 
 {% block content %}
-  <div class="govuk-grid-row">
+  <div class="govuk-grid-row app-apply-review">
     <div class="govuk-grid-column-full">
       <h1 class="govuk-heading-xl">
         <span class="govuk-caption-l">{{ job.title }} at {{ job.organisation.name }}</span>
@@ -19,176 +28,249 @@
       </h1>
       <p class="govuk-body">Check your answers before you submit your application.</p>
 
-      {% if submitErrors and submitErrors.length %}
+      {% if reviewErrors and reviewErrors.length %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
-          errorList: submitErrors
+          errorList: reviewErrors
         }) }}
       {% endif %}
 
       {% set reviewFullName %}{{ details.firstName }} {{ details.lastName }}{% endset %}
-      {{ sectionHeading("Personal details", "/jobs/" + job.id + "/apply/personal-details") }}
-      {{ govukSummaryList({
-        rows: [
-          { key: { text: "Name" }, value: { text: reviewFullName | trim or "—" } },
-          { key: { text: "Phone number" }, value: { text: details.phone or "Not provided" } },
-          { key: { text: "TRN" }, value: { text: details.trn or "Not provided" } },
-          { key: { text: "Email address" }, value: { text: details.email or "—" } },
-          {
-            key: { text: "Previous last name or names" },
-            value: {
-              text: "No previous names" if details.usedPreviousLastName == "No" else (details.previousNames or "Not provided")
+      {% call reviewSummaryCard("Personal details", "/jobs/" + job.id + "/apply/personal-details") %}
+        {{ govukSummaryList({
+          rows: [
+            { key: { text: "Name" }, value: { text: reviewFullName | trim or "—" } },
+            { key: { text: "Phone number" }, value: { text: details.phone or "Not provided" } },
+            { key: { text: "TRN" }, value: { text: details.trn or "Not provided" } },
+            { key: { text: "Email address" }, value: { text: details.email or "—" } },
+            {
+              key: { text: "Previous last name or names" },
+              value: {
+                text: "No previous names" if details.usedPreviousLastName == "No" else (details.previousNames or "Not provided")
+              }
+            },
+            { key: { text: "Address" }, value: { html: (details.addressLine1 or "") + "<br>" + (details.addressLine2 + "<br>" if details.addressLine2 else "") + (details.town or "") + "<br>" + (details.county + "<br>" if details.county else "") + (details.postcode or "") + "<br>" + (details.country or "") } },
+            { key: { text: "Skilled Worker visa sponsorship" }, value: { text: details.skilledWorker or "Not answered" } },
+            { key: { text: "National Insurance number" }, value: { text: details.niNumber if details.nationalInsurance == "Yes" else "Not provided" } },
+            { key: { text: "Working patterns" }, value: { text: (details.workingPatterns or []) | join(", ") or "Not provided" } }
+          ]
+        }) }}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Professional status", "/jobs/" + job.id + "/apply/professional-status") %}
+        {% if isFeJob or status.fe %}
+          {% set feAnswerLabels = {
+            "yes": "Yes",
+            "no": "No",
+            "working-towards": "I am working towards one",
+            "not-applicable": "Not applicable to this role"
+          } %}
+          {{ govukSummaryList({
+            rows: [
+              { key: { text: "Relevant teaching or training qualification" }, value: { text: status.relevantQualification or "Not answered" } },
+              { key: { text: "Qualification details" }, value: { text: status.qualificationDetails or "Not provided" } },
+              { key: { text: "Maths (GCSE grade 4 or above)" }, value: { text: feAnswerLabels[status.mathsQualification] or status.mathsEnglish or "Not answered" } },
+              { key: { text: "English (GCSE grade 4 or above)" }, value: { text: feAnswerLabels[status.englishQualification] or "Not answered" } }
+            ]
+          }) }}
+        {% else %}
+          {{ govukSummaryList({
+            rows: [
+              { key: { text: "Qualified teacher status" }, value: { text: status.qts } },
+              { key: { text: "Year QTS was gained" }, value: { text: status.qtsYear or "Not provided" } },
+              { key: { text: "Age range and subject" }, value: { text: status.ageRange or "Not provided" } },
+              { key: { text: "Induction period" }, value: { text: status.induction } }
+            ]
+          }) }}
+        {% endif %}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Qualifications", "/jobs/" + job.id + "/apply/qualifications") %}
+        {% for item in application.qualifications %}
+          {{ govukSummaryList({
+            classes: "" if loop.last else "govuk-!-margin-bottom-4",
+            rows: [
+              { key: { text: "Qualification" }, value: { text: item.type + ", " + item.subject } },
+              { key: { text: "Awarding body" }, value: { text: item.organisation } },
+              { key: { text: "Grade" }, value: { text: item.grade } },
+              { key: { text: "Year awarded" }, value: { text: item.year } }
+            ]
+          }) }}
+        {% else %}
+          <p class="govuk-body">No qualifications added.</p>
+        {% endfor %}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Training and CPD", "/jobs/" + job.id + "/apply/training") %}
+        {% for item in application.training %}
+          {{ govukSummaryList({
+            classes: "" if loop.last else "govuk-!-margin-bottom-4",
+            rows: [
+              { key: { text: "Course" }, value: { text: item.name } },
+              { key: { text: "Provider" }, value: { text: item.provider } },
+              { key: { text: "Grade" }, value: { text: item.grade or "Not provided" } },
+              { key: { text: "Date completed" }, value: { text: item.date } }
+            ]
+          }) }}
+        {% else %}
+          <p class="govuk-body">No training added.</p>
+        {% endfor %}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Professional body memberships", "/jobs/" + job.id + "/apply/memberships") %}
+        {% for item in application.memberships %}
+          {{ govukSummaryList({
+            classes: "" if loop.last else "govuk-!-margin-bottom-4",
+            rows: [
+              { key: { text: "Professional body" }, value: { text: item.name } },
+              { key: { text: "Exam" }, value: { text: item.exam } }
+            ]
+          }) }}
+        {% else %}
+          <p class="govuk-body">No memberships added.</p>
+        {% endfor %}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Work history", "/jobs/" + job.id + "/apply/work-history") %}
+        {% set hasGaps = application.gaps | length %}
+        {% for item in application.jobs %}
+          {{ govukSummaryList({
+            classes: "govuk-!-margin-bottom-4" if (not loop.last or hasGaps) else "",
+            rows: [
+              { key: { text: "Job title" }, value: { text: item.title } },
+              { key: { text: "Organisation" }, value: { text: item.organisation } },
+              { key: { text: "Dates" }, value: { text: item.startMonth + " " + item.startYear + " to " + ("now" if item.current else item.endMonth + " " + item.endYear) } }
+            ]
+          }) }}
+        {% endfor %}
+        {% for item in application.gaps %}
+          {{ govukSummaryList({
+            classes: "" if loop.last else "govuk-!-margin-bottom-4",
+            rows: [
+              { key: { text: "Gap" }, value: { text: item.reason } },
+              { key: { text: "Dates" }, value: { text: item.startMonth + " " + item.startYear + " to " + item.endMonth + " " + item.endYear } }
+            ]
+          }) }}
+        {% endfor %}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Personal statement", "/jobs/" + job.id + "/apply/personal-statement") %}
+        <p class="govuk-body">{{ application.personalStatement or "Not provided" }}</p>
+      {% endcall %}
+
+      {% call reviewSummaryCard("References", "/jobs/" + job.id + "/apply/references") %}
+        {% for item in application.references %}
+          {{ govukSummaryList({
+            classes: "" if loop.last else "govuk-!-margin-bottom-4",
+            rows: [
+              { key: { text: "Name" }, value: { text: item.name } },
+              { key: { text: "Role" }, value: { text: item.jobTitle + ", " + item.organisation } },
+              { key: { text: "Email" }, value: { text: item.email } },
+              { key: { text: "Phone" }, value: { text: item.phone } }
+            ]
+          }) }}
+        {% else %}
+          <p class="govuk-body">No referees added.</p>
+        {% endfor %}
+        <p class="govuk-body govuk-!-margin-top-4">Contact you before referees: {{ application.contactReferees or "Not answered" }}</p>
+      {% endcall %}
+
+      {% call reviewSummaryCard("Equal opportunities", "/jobs/" + job.id + "/apply/equal-opportunities") %}
+        {{ govukSummaryList({
+          rows: [
+            { key: { text: "Disability" }, value: { text: application.equalOpportunities.disability or "Not answered" } },
+            { key: { text: "Age group" }, value: { text: application.equalOpportunities.age or "Not answered" } },
+            { key: { text: "Sex" }, value: { text: application.equalOpportunities.sex or "Not answered" } },
+            { key: { text: "Ethnic group" }, value: { text: application.equalOpportunities.ethnicity or "Not answered" } },
+            { key: { text: "Sexual orientation" }, value: { text: application.equalOpportunities.orientation or "Not answered" } },
+            { key: { text: "Religion" }, value: { text: application.equalOpportunities.religion or "Not answered" } }
+          ]
+        }) }}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Interview support", "/jobs/" + job.id + "/apply/support") %}
+        {{ govukSummaryList({
+          rows: [
+            { key: { text: "Support needed" }, value: { text: application.support.needed } },
+            { key: { text: "Details" }, value: { text: application.support.details or "Not provided" } }
+          ]
+        }) }}
+      {% endcall %}
+
+      {% call reviewSummaryCard("Declarations", "/jobs/" + job.id + "/apply/declarations") %}
+        {{ govukSummaryList({
+          rows: [
+            { key: { text: "Safeguarding declaration" }, value: { text: application.declarations.safeguarding or "Not answered" } },
+            { key: { text: "Relationship with the organisation" }, value: { text: application.declarations.relationship or "Not answered" } }
+          ]
+        }) }}
+      {% endcall %}
+
+      <form method="post" novalidate>
+        <h2 class="govuk-heading-m">Confirm and submit your application</h2>
+        {{ govukCheckboxes({
+          name: "confirmAccurate",
+          fieldset: {
+            legend: {
+              text: "Confirm that the information in your application is accurate and complete",
+              classes: "govuk-visually-hidden"
             }
           },
-          { key: { text: "Address" }, value: { html: (details.addressLine1 or "") + "<br>" + (details.addressLine2 + "<br>" if details.addressLine2 else "") + (details.town or "") + "<br>" + (details.county + "<br>" if details.county else "") + (details.postcode or "") + "<br>" + (details.country or "") } },
-          { key: { text: "Skilled Worker visa sponsorship" }, value: { text: details.skilledWorker or "Not answered" } },
-          { key: { text: "National Insurance number" }, value: { text: details.niNumber if details.nationalInsurance == "Yes" else "Not provided" } },
-          { key: { text: "Working patterns" }, value: { text: (details.workingPatterns or []) | join(", ") or "Not provided" } }
-        ]
-      }) }}
-
-      {{ sectionHeading("Professional status", "/jobs/" + job.id + "/apply/professional-status") }}
-      {% if isFeJob or status.fe %}
-        {% set feAnswerLabels = {
-          "yes": "Yes",
-          "no": "No",
-          "working-towards": "I am working towards one",
-          "not-applicable": "Not applicable to this role"
-        } %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Relevant teaching or training qualification" }, value: { text: status.relevantQualification or "Not answered" } },
-            { key: { text: "Qualification details" }, value: { text: status.qualificationDetails or "Not provided" } },
-            { key: { text: "Maths (GCSE grade 4 or above)" }, value: { text: feAnswerLabels[status.mathsQualification] or status.mathsEnglish or "Not answered" } },
-            { key: { text: "English (GCSE grade 4 or above)" }, value: { text: feAnswerLabels[status.englishQualification] or "Not answered" } }
+          errorMessage: { text: confirmErrors.accurate } if confirmErrors and confirmErrors.accurate,
+          items: [
+            {
+              value: "yes",
+              text: "I confirm that the information in my application is accurate and complete",
+              checked: confirmAccurate
+            }
           ]
         }) }}
-      {% else %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Qualified teacher status" }, value: { text: status.qts } },
-            { key: { text: "Year QTS was gained" }, value: { text: status.qtsYear or "Not provided" } },
-            { key: { text: "Age range and subject" }, value: { text: status.ageRange or "Not provided" } },
-            { key: { text: "Induction period" }, value: { text: status.induction } }
+
+        <h2 class="govuk-heading-m">How your data is used</h2>
+        <p class="govuk-body">When you submit your application, your data will be shared with:</p>
+        <ul class="govuk-list govuk-list--bullet">
+          <li>the Department for Education</li>
+          <li>the school, trust, college or local authority that posted the job listing</li>
+          <li>the school or college, or group of schools or colleges, where the job is based</li>
+        </ul>
+        <p class="govuk-body">
+          Read the Teaching Vacancies
+          <a class="govuk-link" href="https://www.gov.uk/government/publications/privacy-information-education-providers-workforce-including-teachers/privacy-information-education-providers-workforce-including-teachers" target="_blank" rel="noreferrer noopener">privacy policy (opens in new tab)</a>
+          for more information about how your data is used.
+        </p>
+
+        {{ govukCheckboxes({
+          name: "confirmConsent",
+          fieldset: {
+            legend: {
+              text: "Consent to your data being shared with and processed by these organisations",
+              classes: "govuk-visually-hidden"
+            }
+          },
+          errorMessage: { text: confirmErrors.consent } if confirmErrors and confirmErrors.consent,
+          items: [
+            {
+              value: "yes",
+              text: "I consent to my data being shared with and processed by these organisations for recruitment purposes, including background and qualification checks",
+              checked: confirmConsent
+            }
           ]
         }) }}
-      {% endif %}
 
-      {{ sectionHeading("Qualifications", "/jobs/" + job.id + "/apply/qualifications") }}
-      {% for item in application.qualifications %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Qualification" }, value: { text: item.type + ", " + item.subject } },
-            { key: { text: "Awarding body" }, value: { text: item.organisation } },
-            { key: { text: "Grade" }, value: { text: item.grade } },
-            { key: { text: "Year awarded" }, value: { text: item.year } }
-          ]
-        }) }}
-      {% else %}
-        <p class="govuk-body">No qualifications added.</p>
-      {% endfor %}
+        <p class="govuk-body">You cannot edit your application after you submit it. If you withdraw your application, you will not be able to submit it again.</p>
 
-      {{ sectionHeading("Training and CPD", "/jobs/" + job.id + "/apply/training") }}
-      {% for item in application.training %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Course" }, value: { text: item.name } },
-            { key: { text: "Provider" }, value: { text: item.provider } },
-            { key: { text: "Grade" }, value: { text: item.grade or "Not provided" } },
-            { key: { text: "Date completed" }, value: { text: item.date } }
-          ]
-        }) }}
-      {% else %}
-        <p class="govuk-body">No training added.</p>
-      {% endfor %}
-
-      {{ sectionHeading("Professional body memberships", "/jobs/" + job.id + "/apply/memberships") }}
-      {% for item in application.memberships %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Professional body" }, value: { text: item.name } },
-            { key: { text: "Exam" }, value: { text: item.exam } }
-          ]
-        }) }}
-      {% else %}
-        <p class="govuk-body">No memberships added.</p>
-      {% endfor %}
-
-      {{ sectionHeading("Work history", "/jobs/" + job.id + "/apply/work-history") }}
-      {% for item in application.jobs %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Job title" }, value: { text: item.title } },
-            { key: { text: "Organisation" }, value: { text: item.organisation } },
-            { key: { text: "Dates" }, value: { text: item.startMonth + " " + item.startYear + " to " + ("now" if item.current else item.endMonth + " " + item.endYear) } }
-          ]
-        }) }}
-      {% endfor %}
-      {% for item in application.gaps %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Gap" }, value: { text: item.reason } },
-            { key: { text: "Dates" }, value: { text: item.startMonth + " " + item.startYear + " to " + item.endMonth + " " + item.endYear } }
-          ]
-        }) }}
-      {% endfor %}
-
-      {{ sectionHeading("Personal statement", "/jobs/" + job.id + "/apply/personal-statement") }}
-      <p class="govuk-body">{{ application.personalStatement or "Not provided" }}</p>
-
-      {{ sectionHeading("References", "/jobs/" + job.id + "/apply/references") }}
-      {% for item in application.references %}
-        {{ govukSummaryList({
-          rows: [
-            { key: { text: "Name" }, value: { text: item.name } },
-            { key: { text: "Role" }, value: { text: item.jobTitle + ", " + item.organisation } },
-            { key: { text: "Email" }, value: { text: item.email } },
-            { key: { text: "Phone" }, value: { text: item.phone } }
-          ]
-        }) }}
-      {% else %}
-        <p class="govuk-body">No referees added.</p>
-      {% endfor %}
-      <p class="govuk-body">Contact you before referees: {{ application.contactReferees or "Not answered" }}</p>
-
-      {{ sectionHeading("Equal opportunities", "/jobs/" + job.id + "/apply/equal-opportunities") }}
-      {{ govukSummaryList({
-        rows: [
-          { key: { text: "Disability" }, value: { text: application.equalOpportunities.disability or "Not answered" } },
-          { key: { text: "Age group" }, value: { text: application.equalOpportunities.age or "Not answered" } },
-          { key: { text: "Sex" }, value: { text: application.equalOpportunities.sex or "Not answered" } },
-          { key: { text: "Ethnic group" }, value: { text: application.equalOpportunities.ethnicity or "Not answered" } },
-          { key: { text: "Sexual orientation" }, value: { text: application.equalOpportunities.orientation or "Not answered" } },
-          { key: { text: "Religion" }, value: { text: application.equalOpportunities.religion or "Not answered" } }
-        ]
-      }) }}
-
-      {{ sectionHeading("Interview support", "/jobs/" + job.id + "/apply/support") }}
-      {{ govukSummaryList({
-        rows: [
-          { key: { text: "Support needed" }, value: { text: application.support.needed } },
-          { key: { text: "Details" }, value: { text: application.support.details or "Not provided" } }
-        ]
-      }) }}
-
-      {{ sectionHeading("Declarations", "/jobs/" + job.id + "/apply/declarations") }}
-      {{ govukSummaryList({
-        rows: [
-          { key: { text: "Safeguarding declaration" }, value: { text: application.declarations.safeguarding or "Not answered" } },
-          { key: { text: "Relationship with the organisation" }, value: { text: application.declarations.relationship or "Not answered" } }
-        ]
-      }) }}
-
-      <p class="govuk-body">By submitting this application you confirm that the information you have given is true and complete.</p>
-      <form method="post">
+        <div class="govuk-button-group">
+          {% if submitErrors and submitErrors.length %}
+            {{ govukButton({ text: "Submit application", disabled: true }) }}
+          {% else %}
+            {{ govukButton({ text: "Submit application" }) }}
+          {% endif %}
+          <a class="govuk-link" href="/account">Cancel and return to your account</a>
+        </div>
         {% if submitErrors and submitErrors.length %}
-          {{ govukButton({ text: "Submit application", disabled: true }) }}
-          <p class="govuk-body govuk-!-margin-top-3">Fix the problems listed above before you submit.</p>
-        {% else %}
-          {{ govukButton({ text: "Submit application" }) }}
+          <p class="govuk-body">Fix the problems listed above before you submit.</p>
         {% endif %}
       </form>
-      <p class="govuk-body"><a class="govuk-link" href="/jobs/{{ job.id }}/apply/task-list">Back to your application</a></p>
     </div>
   </div>
 {% endblock %}

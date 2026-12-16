@@ -4,7 +4,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full app-apply-form-width">
+    <div class="govuk-grid-column-full">
       {{ applicationHeading() }}
       <h2 class="govuk-heading-l">Professional body memberships (optional)</h2>
       <p class="govuk-body">You can add professional body memberships, such as the Chartered College of Teaching or the General Teaching Council.</p>
@@ -37,15 +37,13 @@
             </div>
           </div>
         {% endfor %}
-        <p class="govuk-body">
-          <a class="govuk-button" href="/jobs/{{ job.id }}/apply/memberships/new" role="button" data-module="govuk-button">Add another membership</a>
-        </p>
       {% else %}
-        <div class="app-empty-section">
-          <h3 class="govuk-heading-s">No memberships added</h3>
-          <a class="govuk-button" href="/jobs/{{ job.id }}/apply/memberships/new" role="button" data-module="govuk-button">Add a membership</a>
-        </div>
+        <p class="govuk-body govuk-!-font-weight-bold">No memberships specified</p>
       {% endif %}
+
+      <p class="govuk-body">
+        <a class="govuk-button" href="/jobs/{{ job.id }}/apply/memberships/new" role="button" data-module="govuk-button">{% if application.memberships | length %}Add another membership{% else %}Add a membership{% endif %}</a>
+      </p>
 
       <form method="post">
         {{ completedSection("memberships") }}

@@ -4,7 +4,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full app-apply-form-width">
+    <div class="govuk-grid-column-full">
       {{ applicationHeading() }}
       <h2 class="govuk-heading-l">Qualifications</h2>
 
@@ -34,7 +34,7 @@
           </div>
         </div>
       {% else %}
-        <p class="govuk-body">You have not added any qualifications.</p>
+        <p class="govuk-body govuk-!-font-weight-bold">No qualifications specified</p>
       {% endfor %}
 
       <form method="post">

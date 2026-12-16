@@ -3,6 +3,7 @@ const router = express.Router()
 const flash = require('connect-flash')
 const users = require('./data/users.json')
 const { applyLoggedInQueryState } = require('./lib/jobseeker-session')
+const applicationFlowRoutes = require('./routes/application-flow')
 const {
   applyProfilesCommsQueryState,
   setProfilesRetirementLocals,
@@ -20,6 +21,7 @@ router.use(flash())
 
 router.use((req, res, next) => {
   applyLoggedInQueryState(req, users)
+  applicationFlowRoutes.applyApplyVariantFromQuery(req)
   applyProfilesCommsQueryState(req)
   setProfilesRetirementLocals(req, res)
   res.locals.referrer = req.query.referrer
@@ -104,7 +106,7 @@ require('./routes/profile-references')(router)
 require('./routes/profile-equality')(router)
 require('./routes/profile-errors')(router)
 
-require('./routes/application-flow')(router)
+applicationFlowRoutes(router)
 require('./routes/jobs')(router)
 require('./routes/jobseeker-guides')(router)
 require('./routes/schools')(router)

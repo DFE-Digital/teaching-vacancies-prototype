@@ -234,6 +234,16 @@
                 <a class="govuk-footer__link" href="/jobs/{{ job.id }}/apply/review">Preview review page</a>
               </li>
             {% endif %}
+            {% set applyVariantState = data.applyVariant or data['apply-variant'] or 'imported' %}
+            <li class="govuk-footer__inline-list-item">
+              <a class="govuk-footer__link" href="/jobs/67663/apply/task-list?apply-variant=first"{% if applyVariantState == 'first' %} aria-current="true"{% endif %}>Task list: first application</a>
+            </li>
+            <li class="govuk-footer__inline-list-item">
+              <a class="govuk-footer__link" href="/jobs/67663/apply/task-list?apply-variant=imported"{% if applyVariantState != 'first' and applyVariantState != 'completed' %} aria-current="true"{% endif %}>Task list: imported from previous</a>
+            </li>
+            <li class="govuk-footer__inline-list-item">
+              <a class="govuk-footer__link" href="/jobs/67663/apply/task-list?apply-variant=completed"{% if applyVariantState == 'completed' %} aria-current="true"{% endif %}>Task list: all completed</a>
+            </li>
           </ul>
 					</div>
 				<div class="govuk-footer__meta-item">

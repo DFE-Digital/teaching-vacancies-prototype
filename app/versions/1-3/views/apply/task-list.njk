@@ -17,10 +17,11 @@
           ]
         }) }}
 
-        {{ govukNotificationBanner({
-          classes: "govuk-visually-hidden",
-          html: '<p class="govuk-notification-banner__heading">Check sections marked <strong>Imported</strong> before you submit.</p>'
-        }) }}
+        {% if showImportedAlert %}
+          {{ govukNotificationBanner({
+            html: '<p class="govuk-notification-banner__heading">Your details have been imported from your last job application. You should review each section to make sure the information is still accurate.</p>'
+          }) }}
+        {% endif %}
 
         {{ applicationPageTitle() }}
         <p class="govuk-body govuk-!-margin-bottom-0 govuk-!-font-weight-bold">Closing date</p>

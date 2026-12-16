@@ -66,6 +66,36 @@ function writePreviousNamesToProfile (user, fields) {
   user.profile.previousNames = fields.previousNames
 }
 
+function signInIdentitySeed (user) {
+  const fromUser = personalDetailsFromProfile(user)
+  return {
+    firstName: fromUser.firstName || 'Joe',
+    lastName: fromUser.lastName || 'Bloggs',
+    phone: fromUser.phone || '07123456789',
+    email: fromUser.email || 'joe.bloggs@email.com',
+    trn: fromUser.trn || '1234567'
+  }
+}
+
+function firstTimePersonalDetails (user) {
+  return Object.assign({}, signInIdentitySeed(user), {
+    usedPreviousLastName: '',
+    previousNames: '',
+    addressLine1: '',
+    addressLine2: '',
+    town: '',
+    county: '',
+    postcode: '',
+    country: '',
+    skilledWorker: '',
+    nationalInsurance: '',
+    niNumber: '',
+    workingPatterns: [],
+    extraDetails: '',
+    applicationOnlyDetailsProvided: false
+  })
+}
+
 function syncPersonalDetailsFromProfile (application, user) {
   // Profile-owned fields only — do not overwrite application address / visa / NI / patterns.
   // Keep existing application values when the profile field is blank (imported mock seed).
@@ -78,7 +108,11 @@ function syncPersonalDetailsFromProfile (application, user) {
     email: fromProfile.email || existing.email || '',
     trn: fromProfile.trn || existing.trn || ''
   })
-  prefillPreviousNamesOnApplication(application, user)
+  // First-time applications leave extra fields (including previous names) empty
+  // until the applicant fills them in.
+  if ((application.applyVariant || 'imported') !== 'first') {
+    prefillPreviousNamesOnApplication(application, user)
+  }
 }
 
 function importedPersonalDetailsSeed (user) {
@@ -109,10 +143,121 @@ function importedPersonalDetailsSeed (user) {
   })
 }
 
+const APPLY_VARIANT_FIRST = 'first'
+const APPLY_VARIANT_IMPORTED = 'imported'
+const APPLY_VARIANT_COMPLETED = 'completed'
+const APPLY_VARIANT_QUERY = 'apply-variant'
+
+function storedApplyVariant (data) {
+  if (!data) return ''
+  return data.applyVariant || data[APPLY_VARIANT_QUERY] || ''
+}
+
+function isKnownApplyVariant (variant) {
+  return variant === APPLY_VARIANT_FIRST ||
+    variant === APPLY_VARIANT_IMPORTED ||
+    variant === APPLY_VARIANT_COMPLETED
+}
+
+function getApplyVariant (req) {
+  const stored = storedApplyVariant(req.session && req.session.data)
+  if (stored === APPLY_VARIANT_FIRST) return APPLY_VARIANT_FIRST
+  if (stored === APPLY_VARIANT_COMPLETED) return APPLY_VARIANT_COMPLETED
+  return APPLY_VARIANT_IMPORTED
+}
+
+function persistApplyVariant (req, variant) {
+  if (!req.session.data) req.session.data = {}
+  req.session.data.applyVariant = variant
+  req.session.data[APPLY_VARIANT_QUERY] = variant
+  if (req.res && req.res.locals) {
+    if (!req.res.locals.data) req.res.locals.data = {}
+    req.res.locals.data.applyVariant = variant
+    req.res.locals.data[APPLY_VARIANT_QUERY] = variant
+  }
+}
+
+function resetDraftApplications (req) {
+  if (!req.session.data) req.session.data = {}
+  const applications = req.session.data.applications || {}
+  Object.keys(applications).forEach((jobId) => {
+    const application = applications[jobId]
+    if (!application || !application.submitted) {
+      delete applications[jobId]
+    }
+  })
+  req.session.data.applications = applications
+}
+
+function applyApplyVariantFromQuery (req) {
+  if (!req.session) return
+  if (!req.session.data) req.session.data = {}
+  const existing = storedApplyVariant(req.session.data)
+  if (isKnownApplyVariant(existing)) {
+    persistApplyVariant(req, existing)
+  }
+  const requested = req.query && req.query[APPLY_VARIANT_QUERY]
+  if (!isKnownApplyVariant(requested)) {
+    return
+  }
+
+  persistApplyVariant(req, requested)
+
+  // Query params are copied into session data before this runs, so detect a
+  // switch from leftover draft applications rather than the previous flag.
+  const applications = req.session.data.applications || {}
+  const draftMismatch = Object.keys(applications).some((jobId) => {
+    const application = applications[jobId]
+    if (!application || application.submitted) return false
+    const applicationVariant = application.applyVariant || APPLY_VARIANT_IMPORTED
+    return applicationVariant !== requested
+  })
+  if (draftMismatch) {
+    resetDraftApplications(req)
+  }
+}
+
+function firstTimeApplication (user) {
+  return {
+    applyVariant: APPLY_VARIANT_FIRST,
+    submitted: false,
+    statuses: {
+      'personal-details': 'Incomplete',
+      'professional-status': 'Incomplete',
+      qualifications: 'Incomplete',
+      training: 'Incomplete',
+      memberships: 'Incomplete',
+      'work-history': 'Incomplete',
+      'personal-statement': 'Incomplete',
+      references: 'Incomplete',
+      'equal-opportunities': 'Incomplete',
+      support: 'Incomplete',
+      declarations: 'Incomplete'
+    },
+    personalDetails: firstTimePersonalDetails(user),
+    professionalStatus: {},
+    qualifications: [],
+    training: [],
+    memberships: [],
+    jobs: [],
+    gaps: [],
+    personalStatement: '',
+    references: [],
+    contactReferees: '',
+    equalOpportunities: {},
+    support: {},
+    declarations: {
+      safeguarding: '',
+      relationship: ''
+    }
+  }
+}
+
 function defaultApplication (user) {
   const profile = (user && user.profile) || {}
   resolveLocationOnProfile(profile)
   return {
+    applyVariant: APPLY_VARIANT_IMPORTED,
     submitted: false,
     statuses: {
       'personal-details': 'Imported',
@@ -211,6 +356,46 @@ function defaultApplication (user) {
   }
 }
 
+const COMPLETED_PERSONAL_STATEMENT = [
+  'I am applying for the SEN Teaching Assistant role at Thrive Learning Center because I want to help learners with additional needs take part fully in college life.',
+  'I currently work as a teaching assistant at Enfield Learning Trust, supporting key stage 2 pupils in class and in small groups. Before that I worked as a SEN support assistant, providing one-to-one and small-group support for pupils with education, health and care plans.',
+  'I am used to adapting materials, following individual support plans, and working closely with teachers, families and specialist staff. I hold a Level 3 Certificate in Supporting Teaching and Learning and keep my safeguarding training up to date.',
+  'I would bring a calm, consistent approach to the classroom, and I am keen to support learners aged 16 to 19 as they build independence and prepare for their next steps.'
+].join('\n\n')
+
+function completedEqualOpportunities () {
+  return {
+    disability: 'No',
+    age: '30 to 39',
+    sex: 'Male',
+    genderIdentity: 'Yes',
+    ethnicity: 'English, Welsh, Scottish, Northern Irish or British',
+    orientation: 'Prefer not to say',
+    religion: 'No religion'
+  }
+}
+
+function completedApplication (user) {
+  const application = defaultApplication(user)
+  application.applyVariant = APPLY_VARIANT_COMPLETED
+  Object.keys(application.statuses).forEach((key) => {
+    application.statuses[key] = 'Completed'
+  })
+  application.professionalStatus = Object.assign({}, application.professionalStatus, {
+    relevantQualification: 'Yes',
+    qualificationDetails: 'Level 3 Certificate in Supporting Teaching and Learning in Schools',
+    mathsQualification: 'yes',
+    englishQualification: 'yes'
+  })
+  application.personalStatement = COMPLETED_PERSONAL_STATEMENT
+  application.equalOpportunities = completedEqualOpportunities()
+  application.declarations = {
+    safeguarding: 'No',
+    relationship: 'No'
+  }
+  return application
+}
+
 function ensureImportedMockData (application, user) {
   if (!application || !application.statuses) return application
   const seed = defaultApplication(user)
@@ -295,20 +480,117 @@ function ensureImportedMockData (application, user) {
   return application
 }
 
+function ensureCompletedMockData (application, user) {
+  if (!application) return application
+  const seed = completedApplication(user)
+  const details = application.personalDetails || {}
+  const seedDetails = seed.personalDetails
+  application.personalDetails = Object.assign({}, seedDetails, details, {
+    firstName: (details.firstName || '').trim() || seedDetails.firstName,
+    lastName: (details.lastName || '').trim() || seedDetails.lastName,
+    phone: (details.phone || '').trim() || seedDetails.phone,
+    email: (details.email || '').trim() || seedDetails.email,
+    trn: (details.trn || '').trim() || seedDetails.trn,
+    addressLine1: (details.addressLine1 || '').trim() || seedDetails.addressLine1,
+    addressLine2: (details.addressLine2 || '').trim() || seedDetails.addressLine2,
+    town: (details.town || '').trim() || seedDetails.town,
+    county: (details.county || '').trim() || seedDetails.county,
+    postcode: (details.postcode || '').trim() || seedDetails.postcode,
+    country: (details.country || '').trim() || seedDetails.country,
+    skilledWorker: (details.skilledWorker || '').trim() || seedDetails.skilledWorker,
+    nationalInsurance: (details.nationalInsurance || '').trim() || seedDetails.nationalInsurance,
+    niNumber: (details.niNumber || '').trim() || seedDetails.niNumber,
+    workingPatterns: (details.workingPatterns && details.workingPatterns.length)
+      ? details.workingPatterns
+      : seedDetails.workingPatterns,
+    extraDetails: (details.extraDetails || '').trim() || seedDetails.extraDetails,
+    usedPreviousLastName: (details.usedPreviousLastName || '').trim() || seedDetails.usedPreviousLastName,
+    applicationOnlyDetailsProvided: true
+  })
+
+  const status = application.professionalStatus || {}
+  application.professionalStatus = Object.assign({}, seed.professionalStatus, status, {
+    qts: (status.qts || '').trim() || seed.professionalStatus.qts,
+    qtsYear: (status.qtsYear || '').trim() || seed.professionalStatus.qtsYear,
+    ageRange: (status.ageRange || '').trim() || seed.professionalStatus.ageRange,
+    induction: (status.induction || '').trim() || seed.professionalStatus.induction,
+    relevantQualification: (status.relevantQualification || '').trim() || seed.professionalStatus.relevantQualification,
+    qualificationDetails: (status.qualificationDetails || '').trim() || seed.professionalStatus.qualificationDetails,
+    mathsQualification: (status.mathsQualification || '').trim() || seed.professionalStatus.mathsQualification,
+    englishQualification: (status.englishQualification || '').trim() || seed.professionalStatus.englishQualification
+  })
+
+  if (!(application.qualifications || []).length) {
+    application.qualifications = seed.qualifications
+  }
+  if (!(application.training || []).length) {
+    application.training = seed.training
+  }
+  const memberships = application.memberships || []
+  const onlyPlaceholder = memberships.length === 1 && (memberships[0].name || '').toLowerCase() === 'test'
+  if (!memberships.length || onlyPlaceholder) {
+    application.memberships = seed.memberships
+  }
+  if (!(application.jobs || []).length) {
+    application.jobs = seed.jobs
+    application.gaps = seed.gaps
+  }
+  if (!(application.personalStatement || '').trim()) {
+    application.personalStatement = seed.personalStatement
+  }
+  if (!(application.references || []).length) {
+    application.references = seed.references
+  }
+  if (!application.contactReferees) {
+    application.contactReferees = seed.contactReferees
+  }
+  const equalOpportunities = application.equalOpportunities || {}
+  if (!equalOpportunities.disability) {
+    application.equalOpportunities = Object.assign({}, seed.equalOpportunities)
+  }
+  const support = application.support || {}
+  if (!support.needed) {
+    application.support = Object.assign({}, seed.support)
+  }
+  const declarations = application.declarations || {}
+  application.declarations = {
+    safeguarding: declarations.safeguarding || seed.declarations.safeguarding,
+    relationship: declarations.relationship || seed.declarations.relationship
+  }
+  return application
+}
+
 function getJob (req) {
   const jobs = req.session.data.jobs || []
   return jobs.find(item => String(item.id) === String(req.params.id))
 }
 
+function createApplication (user, variant) {
+  if (variant === APPLY_VARIANT_FIRST) return firstTimeApplication(user)
+  if (variant === APPLY_VARIANT_COMPLETED) return completedApplication(user)
+  return defaultApplication(user)
+}
+
 function getApplication (req, jobId) {
+  applyApplyVariantFromQuery(req)
+  const variant = getApplyVariant(req)
   if (!req.session.data.applications) req.session.data.applications = {}
   if (req.session.data.deletedApplications) {
     delete req.session.data.deletedApplications[jobId]
   }
-  if (!req.session.data.applications[jobId]) {
-    req.session.data.applications[jobId] = defaultApplication(req.session.user)
+  const existing = req.session.data.applications[jobId]
+  const existingVariant = (existing && existing.applyVariant) || APPLY_VARIANT_IMPORTED
+  if (!existing || existingVariant !== variant) {
+    req.session.data.applications[jobId] = createApplication(req.session.user, variant)
   }
   const application = req.session.data.applications[jobId]
+  if (variant === APPLY_VARIANT_FIRST) {
+    return application
+  }
+  if (variant === APPLY_VARIANT_COMPLETED) {
+    ensureCompletedMockData(application, req.session.user)
+    return application
+  }
   Object.keys(application.statuses || {}).forEach((key) => {
     if (application.statuses[key] === 'Needs review') {
       application.statuses[key] = 'Imported'
@@ -325,10 +607,13 @@ function renderApply (req, res, template, extra) {
   }
   const application = getApplication(req, String(job.id))
   const isFeJob = isFurtherEducationJob(job)
+  const applyVariant = getApplyVariant(req)
   res.render(template, Object.assign({
     job,
     application,
     isFeJob,
+    applyVariant,
+    showImportedAlert: applyVariant === APPLY_VARIANT_IMPORTED,
     canSubmitApplication: canSubmitApplication(application),
     sections: SECTIONS.map(section => ({
       id: section.id,
@@ -350,7 +635,8 @@ function findItem (list, id) {
   return (list || []).find(item => item.id === id) || {}
 }
 
-module.exports = function (router) {
+function registerApplicationFlowRoutes (router) {
+
   router.get('/jobs/:id/apply', (req, res) => {
     const jobId = String(req.params.id)
     if (!req.session.data.signedIn) {
@@ -931,7 +1217,7 @@ module.exports = function (router) {
     const application = getApplication(req, jobId)
     syncPersonalDetailsFromProfile(application, req.session.user)
     const submitErrors = validateApplicationForSubmit(application, jobId)
-    renderApply(req, res, 'apply/flow/review', { submitErrors })
+    renderApply(req, res, 'apply/flow/review', { submitErrors, reviewErrors: submitErrors })
   })
 
   router.post('/jobs/:id/apply/review', (req, res) => {
@@ -939,8 +1225,34 @@ module.exports = function (router) {
     const application = getApplication(req, jobId)
     syncPersonalDetailsFromProfile(application, req.session.user)
     const submitErrors = validateApplicationForSubmit(application, jobId)
-    if (submitErrors.length) {
-      return renderApply(req, res, 'apply/flow/review', { submitErrors })
+    const confirmAccurate = asArray(req.body.confirmAccurate).includes('yes')
+    const confirmConsent = asArray(req.body.confirmConsent).includes('yes')
+    const confirmErrors = {}
+    const confirmErrorList = []
+
+    if (!confirmAccurate) {
+      confirmErrors.accurate = 'Confirm that the information in your application is accurate and complete'
+      confirmErrorList.push({
+        text: confirmErrors.accurate,
+        href: '#confirmAccurate'
+      })
+    }
+    if (!confirmConsent) {
+      confirmErrors.consent = 'Confirm that you consent to your data being shared with and processed by these organisations for recruitment purposes, including background and qualification checks'
+      confirmErrorList.push({
+        text: confirmErrors.consent,
+        href: '#confirmConsent'
+      })
+    }
+
+    if (submitErrors.length || confirmErrorList.length) {
+      return renderApply(req, res, 'apply/flow/review', {
+        submitErrors,
+        reviewErrors: submitErrors.concat(confirmErrorList),
+        confirmErrors,
+        confirmAccurate,
+        confirmConsent
+      })
     }
     application.submitted = true
     res.redirect('/jobs/' + req.params.id + '/apply/submitted')
@@ -960,3 +1272,7 @@ module.exports = function (router) {
     renderApply(req, res, 'apply/flow/submitted', { feedbackSent: true })
   })
 }
+
+registerApplicationFlowRoutes.applyApplyVariantFromQuery = applyApplyVariantFromQuery
+
+module.exports = registerApplicationFlowRoutes

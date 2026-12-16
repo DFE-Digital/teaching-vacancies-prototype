@@ -4,7 +4,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full app-apply-form-width">
+    <div class="govuk-grid-column-full">
       {{ applicationHeading("/jobs/" + job.id + "/apply/training") }}
       <h2 class="govuk-heading-l">Add training or CPD</h2>
       <form method="post" action="/jobs/{{ job.id }}/apply/training/{{ formAction }}">
