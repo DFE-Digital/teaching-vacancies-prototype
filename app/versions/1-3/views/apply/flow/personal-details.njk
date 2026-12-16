@@ -10,17 +10,17 @@
     <div class="govuk-grid-column-full">
       {{ applicationHeading() }}
       <h2 class="govuk-heading-l">Personal details</h2>
-      <p class="govuk-body">These details come from your profile. Check they are correct. Select Edit if you need to change them.</p>
+      <p class="govuk-body">These details come from your account. Check they are correct. Select Edit if you need to change them.</p>
 
       {% set changeDetailsReturnTo = "/jobs/" + job.id + "/apply/personal-details" %}
       {% set changeDetailsHref = "/account/change-your-details?returnTo=" + (changeDetailsReturnTo | urlencode) %}
       <div class="govuk-summary-card govuk-!-margin-bottom-6">
         <div class="govuk-summary-card__title-wrapper">
-          <h3 class="govuk-summary-card__title">From your sign-in</h3>
+          <h3 class="govuk-summary-card__title">From your account</h3>
           <ul class="govuk-summary-card__actions">
             <li class="govuk-summary-card__action">
               <a class="govuk-link" href="{{ changeDetailsHref }}">
-                Edit<span class="govuk-visually-hidden"> your details</span>
+                Change<span class="govuk-visually-hidden"> your account details</span>
               </a>
             </li>
           </ul>
