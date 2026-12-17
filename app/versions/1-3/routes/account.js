@@ -134,9 +134,17 @@ function renderChangeYourDetails (req, res, options) {
   resolveLocationOnProfile(profile)
   const reposted = options.reposted === true
   const returnTo = safeReturnTo(options.returnTo || req.query.returnTo || req.body.returnTo)
+  const previousNamesNamesOnly = previousNamesHaveBeenProvided(profile)
   res.render('account/change-your-details', {
     firstName: reposted && options.firstName != null ? options.firstName : (profile.firstName || ''),
     lastName: reposted && options.lastName != null ? options.lastName : (profile.lastName || ''),
+    usedPreviousLastName: previousNamesNamesOnly
+      ? 'Yes'
+      : (reposted && options.usedPreviousLastName != null ? options.usedPreviousLastName : ''),
+    previousNames: reposted && options.previousNames != null
+      ? options.previousNames
+      : (previousNamesNamesOnly ? (profile.previousNames || '') : ''),
+    previousNamesNamesOnly,
     phoneNumber: reposted && options.phoneNumber != null ? options.phoneNumber : (profile.phoneNumber || ''),
     trn: reposted && options.trn != null ? options.trn : getTrn(profile),
     postcode: reposted && options.postcode != null ? options.postcode : (profile.postcode || ''),
@@ -149,28 +157,49 @@ function renderChangeYourDetails (req, res, options) {
 
 function handleChangeYourDetailsPost (req, res) {
   const returnTo = safeReturnTo(req.body.returnTo)
+  const profileForPreviousNames = (req.session.user && req.session.user.profile) || {}
+  const previousNamesNamesOnly = previousNamesHaveBeenProvided(profileForPreviousNames)
+  const previousFields = normalisePreviousLastNameFields(
+    previousNamesNamesOnly ? 'Yes' : req.body.usedPreviousLastName,
+    req.body.previousNames
+  )
   const fields = {
     firstName: req.body.firstName,
     lastName: req.body.lastName,
+    usedPreviousLastName: previousFields.usedPreviousLastName,
+    previousNames: previousFields.previousNames,
     phoneNumber: req.body.phoneNumber,
     trn: req.body.trn,
     postcode: req.body.postcode
   }
 
   const { errors } = validateJobseekerProfileCaptureTrnPostcode(fields)
+  Object.assign(
+    errors,
+    validatePreviousLastName(fields.usedPreviousLastName, fields.previousNames)
+  )
   if (Object.keys(errors).length) {
+    const errorList = []
+    if (errors.firstName) errorList.push({ text: errors.firstName, href: '#firstName' })
+    if (errors.lastName) errorList.push({ text: errors.lastName, href: '#lastName' })
+    errorList.push(...previousLastNameErrorSummaryList(errors))
+    if (errors.phoneNumber) errorList.push({ text: errors.phoneNumber, href: '#phoneNumber' })
+    if (errors.postcode) errorList.push({ text: errors.postcode, href: '#postcode' })
+    if (errors.trn) errorList.push({ text: errors.trn, href: '#trn' })
     return renderChangeYourDetails(req, res, {
       ...fields,
       returnTo,
       reposted: true,
       errors,
-      errorList: jobseekerProfileCaptureTrnPostcodeErrorSummaryList(errors)
+      errorList
     })
   }
 
   const profile = req.session.user.profile
   profile.firstName = fields.firstName.trim()
   profile.lastName = fields.lastName.trim()
+  profile.usedPreviousLastName = fields.usedPreviousLastName
+  profile.previousNames = fields.previousNames
   const phoneValue = (fields.phoneNumber || '').trim()
   if (phoneValue) {
     profile.phoneNumber = phoneValue
