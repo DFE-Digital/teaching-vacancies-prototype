@@ -47,7 +47,8 @@ const {
   validatePreviousLastName,
   previousLastNameErrorSummaryList,
   normalisePreviousLastNameFields,
-  formatPreviousNamesForDisplay
+  formatPreviousNamesForDisplay,
+  previousNamesEditHref
 } = require('../lib/personal-details')
 
 function safeReturnTo (value) {
@@ -65,6 +66,16 @@ function redirectAfterPersonalDetailsSave (req, res) {
     return res.redirect(returnTo)
   }
   return res.redirect('/account/personal-details')
+}
+
+function isPreviousNamesV2 (req) {
+  return Object.prototype.hasOwnProperty.call(req.query || {}, 'v2')
+}
+
+function previousNamesFormAction (isV2) {
+  return isV2
+    ? '/account/personal-details/previous-names?v2'
+    : '/account/personal-details/previous-names'
 }
 
 function findQuickApplyDemoUser () {
@@ -754,6 +765,7 @@ module.exports = router => {
       previousNamesUpdated,
       captureComplete,
       previousNamesDisplay: formatPreviousNamesForDisplay(profile),
+      previousNamesEditHref: previousNamesEditHref(profile),
       trnDisplay: formatTrnForDisplay(profile),
       dateOfBirthDisplay: formatDateOfBirthForDisplay(profile),
       niDisplay: formatNiForDisplay(profile),
@@ -766,11 +778,14 @@ module.exports = router => {
     ensureSignedInJobseeker(req, users)
     const profile = req.session.user.profile || {}
     const returnTo = safeReturnTo(req.query.returnTo)
+    const previousNamesV2 = isPreviousNamesV2(req)
     res.render('account/personal-details/previous-names', {
       user: req.session.user,
-      usedPreviousLastName: profile.usedPreviousLastName || '',
+      usedPreviousLastName: previousNamesV2 ? 'Yes' : (profile.usedPreviousLastName || ''),
       previousNames: profile.previousNames || '',
       returnTo,
+      previousNamesV2,
+      formAction: previousNamesFormAction(previousNamesV2),
       errors: {}
     })
   })
@@ -780,8 +795,9 @@ module.exports = router => {
       return res.redirect('/account/sign-in')
     }
     const returnTo = safeReturnTo(req.body.returnTo)
+    const previousNamesV2 = isPreviousNamesV2(req)
     const fields = normalisePreviousLastNameFields(
-      req.body.usedPreviousLastName,
+      previousNamesV2 ? 'Yes' : req.body.usedPreviousLastName,
       req.body.previousNames
     )
     const errors = validatePreviousLastName(fields.usedPreviousLastName, fields.previousNames)
@@ -791,6 +807,8 @@ module.exports = router => {
         usedPreviousLastName: fields.usedPreviousLastName,
         previousNames: fields.previousNames,
         returnTo,
+        previousNamesV2,
+        formAction: previousNamesFormAction(previousNamesV2),
         errors,
         errorList: previousLastNameErrorSummaryList(errors)
       })

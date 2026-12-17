@@ -112,6 +112,17 @@ function formatPreviousNamesForDisplay (source) {
   return 'Not provided'
 }
 
+function previousNamesHaveBeenProvided (source) {
+  const display = formatPreviousNamesForDisplay(source)
+  return display !== 'Not provided' && display !== 'No previous names'
+}
+
+function previousNamesEditHref (source) {
+  return previousNamesHaveBeenProvided(source)
+    ? '/account/personal-details/previous-names?v2'
+    : '/account/personal-details/previous-names'
+}
+
 function nameErrorSummaryList (errors) {
   const list = []
   if (errors.firstName) {
@@ -563,6 +574,8 @@ module.exports = {
   previousLastNameErrorSummaryList,
   normalisePreviousLastNameFields,
   formatPreviousNamesForDisplay,
+  previousNamesHaveBeenProvided,
+  previousNamesEditHref,
   nameErrorSummaryList,
   trnErrorSummaryList,
   validatePhoneNumber,
