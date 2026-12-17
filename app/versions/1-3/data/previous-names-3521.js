@@ -19,20 +19,20 @@ module.exports = {
     'As a jobseeker, I may have a previous last name. Teaching Vacancies must ask whether my last name has changed so schools can record it for safeguarding checks.',
   successCriteria: [
     'Signed-in jobseekers are prompted with Yes/No before entering previous names.',
-    'If Yes, they can enter previous last name or names with clear hint text.',
+    'If Yes, they can enter previous legal names with clear hint text.',
     'Answer can be saved on Your details and prefilled on new applications.',
     'Review application shows the answer before submit.'
   ],
   question: {
     legend: 'Have you used a different last name before?',
     hint: 'For example, after marriage, divorce, a deed poll or adoption.',
-    followUpLabel: 'Previous last name or names',
+    followUpLabel: 'Previous legal names',
     followUpHint:
-      'For example, a maiden name or name at birth, if it is different from the name you use now.'
+      'Enter all your previous legal first names or last names. We need this information for safeguarding checks. Use commas to separate the names.'
   },
   validation: [
     'Yes/No must be selected.',
-    'If Yes, previous last name or names is required.'
+    'If Yes, previous legal names is required.'
   ],
   sessionFields: {
     profile: ['usedPreviousLastName', 'previousNames'],

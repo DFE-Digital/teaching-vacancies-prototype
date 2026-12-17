@@ -60,7 +60,7 @@ function validateName (firstName, lastName) {
 }
 
 const PREVIOUS_LAST_NAME_HINT =
-  'For example, a maiden name or name at birth, if it is different from the name you use now.'
+  'Enter all your previous legal first names or last names. We need this information for safeguarding checks. Use commas to separate the names.'
 
 function validatePreviousLastName (usedPreviousLastName, previousNames) {
   const errors = {}
@@ -69,7 +69,7 @@ function validatePreviousLastName (usedPreviousLastName, previousNames) {
     errors.usedPreviousLastName = 'Select whether you have used a different last name before'
   }
   if (choice === 'Yes' && !(previousNames || '').trim()) {
-    errors.previousNames = 'Enter your previous last name or names'
+    errors.previousNames = 'Enter your previous legal names'
   }
   return errors
 }

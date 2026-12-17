@@ -2,7 +2,7 @@
 
 {% set primaryNavId = 'account' %}
 {% set accountSection = 'personal-details' %}
-{% set title = 'Previous last name or names' %}
+{% set title = 'Any previous legal names' %}
 {% set errors = errors or {} %}
 
 {% block content %}
@@ -30,11 +30,11 @@
 
         {% if previousNamesV2 %}
           {{ govukInput({
-            label: { text: "Previous last name or names" },
+            label: { text: "Previous legal names" },
             id: "previousNames",
             name: "previousNames",
             value: previousNames,
-            hint: { text: "For example, a maiden name or name at birth, if it is different from the name you use now." },
+            hint: { text: "Enter all your previous legal first names or last names. We need this information for safeguarding checks. Use commas to separate the names." },
             errorMessage: { text: errors.previousNames } if errors.previousNames
           }) }}
         {% else %}
@@ -57,11 +57,11 @@
                 checked: usedPreviousLastName == "Yes",
                 conditional: {
                   html: govukInput({
-                    label: { text: "Previous last name or names" },
+                    label: { text: "Previous legal names" },
                     id: "previousNames",
                     name: "previousNames",
                     value: previousNames,
-                    hint: { text: "For example, a maiden name or name at birth, if it is different from the name you use now." },
+                    hint: { text: "Enter all your previous legal first names or last names. We need this information for safeguarding checks. Use commas to separate the names." },
                     errorMessage: { text: errors.previousNames } if errors.previousNames
                   })
                 }
