@@ -7,10 +7,8 @@ const {
 const {
   getTrn,
   formatTrnForDisplay,
-  resolveLocationOnProfile,
-  validatePreviousLastName,
-  previousLastNameErrorSummaryList,
-  normalisePreviousLastNameFields
+  formatPreviousNamesForDisplay,
+  resolveLocationOnProfile
 } = require('../lib/personal-details')
 
 function asArray (value) {
@@ -50,20 +48,18 @@ function prefillPreviousNamesOnApplication (application, user) {
   const profile = (user && user.profile) || {}
   const fromProfile = previousNamesFromProfile(profile)
   const details = application.personalDetails || {}
-  if (!details.usedPreviousLastName && fromProfile.usedPreviousLastName) {
-    details.usedPreviousLastName = fromProfile.usedPreviousLastName
-  }
-  if (!(details.previousNames || '').trim() && fromProfile.previousNames) {
-    details.previousNames = fromProfile.previousNames
+  // Profile is the source of truth for previous names on the apply summary card.
+  if (fromProfile.usedPreviousLastName || fromProfile.previousNames) {
+    if (fromProfile.usedPreviousLastName) {
+      details.usedPreviousLastName = fromProfile.usedPreviousLastName
+    }
+    if (fromProfile.usedPreviousLastName === 'No') {
+      details.previousNames = ''
+    } else if (fromProfile.previousNames) {
+      details.previousNames = fromProfile.previousNames
+    }
   }
   application.personalDetails = details
-}
-
-function writePreviousNamesToProfile (user, fields) {
-  if (!user) return
-  if (!user.profile) user.profile = {}
-  user.profile.usedPreviousLastName = fields.usedPreviousLastName
-  user.profile.previousNames = fields.previousNames
 }
 
 function signInIdentitySeed (user) {
@@ -108,11 +104,8 @@ function syncPersonalDetailsFromProfile (application, user) {
     email: fromProfile.email || existing.email || '',
     trn: fromProfile.trn || existing.trn || ''
   })
-  // First-time applications leave extra fields (including previous names) empty
-  // until the applicant fills them in.
-  if ((application.applyVariant || 'imported') !== 'first') {
-    prefillPreviousNamesOnApplication(application, user)
-  }
+  // Previous names are collected on the account, then shown on the apply summary.
+  prefillPreviousNamesOnApplication(application, user)
 }
 
 function importedPersonalDetailsSeed (user) {
@@ -693,51 +686,16 @@ function registerApplicationFlowRoutes (router) {
         ? trnFromProfile
         : (formatTrnForDisplay({ trn: details.trn }) || 'Not provided'),
       phoneDisplay: details.phone || 'Not provided',
-      emailDisplay: details.email || '—'
+      emailDisplay: details.email || '—',
+      previousNamesDisplay: formatPreviousNamesForDisplay(details)
     })
   })
 
   router.post('/jobs/:id/apply/personal-details', (req, res) => {
     const application = getApplication(req, String(req.params.id))
     syncPersonalDetailsFromProfile(application, req.session.user)
-    const previousFields = normalisePreviousLastNameFields(
-      req.body.usedPreviousLastName,
-      req.body.previousNames
-    )
-    const previousErrors = validatePreviousLastName(
-      previousFields.usedPreviousLastName,
-      previousFields.previousNames
-    )
-    if (Object.keys(previousErrors).length) {
-      const profile = (req.session.user && req.session.user.profile) || {}
-      const details = Object.assign({}, application.personalDetails, previousFields, {
-        addressLine1: req.body.addressLine1 || '',
-        addressLine2: req.body.addressLine2 || '',
-        town: req.body.town || '',
-        county: req.body.county || '',
-        postcode: req.body.postcode || '',
-        country: req.body.country || '',
-        skilledWorker: req.body.skilledWorker || '',
-        nationalInsurance: req.body.nationalInsurance || '',
-        niNumber: req.body.niNumber || '',
-        workingPatterns: asArray(req.body.workingPatterns),
-        extraDetails: req.body.extraDetails || ''
-      })
-      application.personalDetails = details
-      const fullName = [details.firstName, details.lastName].filter(Boolean).join(' ').trim()
-      const trnFromProfile = formatTrnForDisplay(profile)
-      return renderApply(req, res, 'apply/flow/personal-details', {
-        fullName: fullName || '—',
-        trnDisplay: trnFromProfile !== 'Not provided'
-          ? trnFromProfile
-          : (formatTrnForDisplay({ trn: details.trn }) || 'Not provided'),
-        phoneDisplay: details.phone || 'Not provided',
-        emailDisplay: details.email || '—',
-        previousNamesErrors: previousErrors,
-        previousNamesErrorList: previousLastNameErrorSummaryList(previousErrors)
-      })
-    }
-    application.personalDetails = Object.assign({}, application.personalDetails, previousFields, {
+    // Preserve previously saved previous-name values; they are no longer collected here.
+    application.personalDetails = Object.assign({}, application.personalDetails, {
       addressLine1: req.body.addressLine1 || '',
       addressLine2: req.body.addressLine2 || '',
       town: req.body.town || '',
@@ -753,7 +711,6 @@ function registerApplicationFlowRoutes (router) {
     })
     // Re-apply Profile fields so form POST cannot overwrite them
     syncPersonalDetailsFromProfile(application, req.session.user)
-    writePreviousNamesToProfile(req.session.user, previousFields)
     setStatus(application, 'personal-details', req.body.completed)
     res.redirect(taskListPath(req.params.id))
   })

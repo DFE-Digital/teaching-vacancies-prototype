@@ -48,7 +48,8 @@ const {
   previousLastNameErrorSummaryList,
   normalisePreviousLastNameFields,
   formatPreviousNamesForDisplay,
-  previousNamesEditHref
+  previousNamesEditHref,
+  previousNamesHaveBeenProvided
 } = require('../lib/personal-details')
 
 function safeReturnTo (value) {
@@ -108,9 +109,17 @@ function renderAddYourDetails (req, res, options) {
   const profile = (req.session.user && req.session.user.profile) || {}
   resolveLocationOnProfile(profile)
   const reposted = options.reposted === true
+  const previousNamesNamesOnly = previousNamesHaveBeenProvided(profile)
   res.render('account/add-your-details', {
     firstName: reposted && options.firstName != null ? options.firstName : '',
     lastName: reposted && options.lastName != null ? options.lastName : '',
+    usedPreviousLastName: previousNamesNamesOnly
+      ? 'Yes'
+      : (reposted && options.usedPreviousLastName != null ? options.usedPreviousLastName : ''),
+    previousNames: reposted && options.previousNames != null
+      ? options.previousNames
+      : (previousNamesNamesOnly ? (profile.previousNames || '') : ''),
+    previousNamesNamesOnly,
     phoneNumber: reposted && options.phoneNumber != null ? options.phoneNumber : '',
     trn: reposted && options.trn != null ? options.trn : '',
     postcode: reposted && options.postcode != null ? options.postcode : '',
@@ -196,27 +205,48 @@ function handleAddYourDetailsWithoutDobPost (req, res) {
     return redirectAfterProfileCapture(req, res)
   }
 
+  const profileForPreviousNames = (req.session.user && req.session.user.profile) || {}
+  const previousNamesNamesOnly = previousNamesHaveBeenProvided(profileForPreviousNames)
+  const previousFields = normalisePreviousLastNameFields(
+    previousNamesNamesOnly ? 'Yes' : req.body.usedPreviousLastName,
+    req.body.previousNames
+  )
   const fields = {
     firstName: req.body.firstName,
     lastName: req.body.lastName,
+    usedPreviousLastName: previousFields.usedPreviousLastName,
+    previousNames: previousFields.previousNames,
     phoneNumber: req.body.phoneNumber,
     trn: req.body.trn,
     postcode: req.body.postcode
   }
 
   const { errors } = validateJobseekerProfileCaptureTrnPostcode(fields)
+  Object.assign(
+    errors,
+    validatePreviousLastName(fields.usedPreviousLastName, fields.previousNames)
+  )
   if (Object.keys(errors).length) {
+    const errorList = []
+    if (errors.firstName) errorList.push({ text: errors.firstName, href: '#firstName' })
+    if (errors.lastName) errorList.push({ text: errors.lastName, href: '#lastName' })
+    errorList.push(...previousLastNameErrorSummaryList(errors))
+    if (errors.phoneNumber) errorList.push({ text: errors.phoneNumber, href: '#phoneNumber' })
+    if (errors.postcode) errorList.push({ text: errors.postcode, href: '#postcode' })
+    if (errors.trn) errorList.push({ text: errors.trn, href: '#trn' })
     return renderAddYourDetails(req, res, {
       ...fields,
       reposted: true,
       errors,
-      errorList: jobseekerProfileCaptureTrnPostcodeErrorSummaryList(errors)
+      errorList
     })
   }
 
   const profile = req.session.user.profile
   profile.firstName = fields.firstName.trim()
   profile.lastName = fields.lastName.trim()
+  profile.usedPreviousLastName = fields.usedPreviousLastName
+  profile.previousNames = fields.previousNames
   const phoneValue = (fields.phoneNumber || '').trim()
   if (phoneValue) {
     profile.phoneNumber = phoneValue
@@ -356,12 +386,17 @@ function handleAddYourDetails3Post (req, res) {
 }
 
 function redirectAfterProfileCapture (req, res) {
+  req.session.data.addYourDetailsCompleted = true
   const afterCapture = normalizeReturnUrl(req.session.data.afterProfileCaptureReturnUrl)
   if (afterCapture) {
     delete req.session.data.afterProfileCaptureReturnUrl
     return res.redirect(afterCapture)
   }
   return res.redirect('/account/personal-details')
+}
+
+function needsFirstLoginAddYourDetails (req) {
+  return req.session.data.addYourDetailsCompleted !== true
 }
 const {
   captureSignInReturnUrl,
@@ -425,8 +460,21 @@ module.exports = router => {
         )
       }
 
-      seedJobseekerSignInProfile(req.session.user)
       ensureJobseekerAlerts(req.session)
+
+      if (needsFirstLoginAddYourDetails(req)) {
+        const returnUrl = normalizeReturnUrl(req.query.returnUrl) ||
+          normalizeReturnUrl(req.session.data.signInReturnUrl)
+        if (returnUrl) {
+          req.session.data.afterProfileCaptureReturnUrl = returnUrl
+        }
+        delete req.session.data.signInReturnUrl
+        if (!req.session.user.profile) req.session.user.profile = {}
+        req.session.user.profile.profileCaptureComplete = false
+        return res.redirect('/account/add-your-details')
+      }
+
+      seedJobseekerSignInProfile(req.session.user)
       const returnUrl = resolveSignInReturnUrl(req, req.query.returnUrl)
       return redirectAfterJobseekerSignIn(req, res, returnUrl || '/jobseekers/account')
     }
@@ -635,6 +683,10 @@ module.exports = router => {
     if (profile && !profile.profileCaptureComplete) {
       delete profile.firstName
       delete profile.lastName
+      if (!previousNamesHaveBeenProvided(profile)) {
+        delete profile.usedPreviousLastName
+        delete profile.previousNames
+      }
       delete profile.phoneNumber
       delete profile.trn
       delete profile.TRN
